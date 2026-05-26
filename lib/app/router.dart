@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/calendar/presentation/calendar_screen.dart';
@@ -17,83 +18,140 @@ import '../features/settings/presentation/notification_settings_screen.dart';
 import '../features/settings/presentation/private_session_mode_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/today/presentation/today_screen.dart';
+import 'flow_safe_tokens.dart';
+import 'providers.dart';
 
-final appRouter = GoRouter(
-  initialLocation: '/today',
-  routes: [
-    GoRoute(
-      path: '/onboarding',
-      builder: (context, state) => const OnboardingScreen(),
-    ),
-    GoRoute(
-      path: '/privacy-promise',
-      builder: (context, state) => const PrivacyPromiseScreen(),
-    ),
-    ShellRoute(
-      builder: (context, state, child) {
-        return AppScaffold(child: child);
+/// Riverpod-managed [GoRouter] that redirects to onboarding on first run and
+/// applies a gentle fade-through transition between pages.
+final routerProvider = Provider<GoRouter>((ref) {
+  final refresh = _RouterRefresh(ref);
+  ref.onDispose(refresh.dispose);
+
+  return GoRouter(
+    initialLocation: '/today',
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final settings = ref.read(appSettingsProvider).value;
+      final completed = settings?.onboardingCompleted ?? false;
+      final loc = state.matchedLocation;
+      final inOnboarding =
+          loc.startsWith('/onboarding') || loc.startsWith('/privacy-promise');
+
+      if (!completed && !inOnboarding) return '/onboarding';
+      if (completed && loc == '/onboarding') return '/today';
+      return null;
+    },
+    routes: [
+      GoRoute(
+        path: '/onboarding',
+        pageBuilder: _fadePage((_) => const OnboardingScreen()),
+      ),
+      GoRoute(
+        path: '/privacy-promise',
+        pageBuilder: _fadePage((_) => const PrivacyPromiseScreen()),
+      ),
+      ShellRoute(
+        builder: (context, state, child) => AppScaffold(child: child),
+        routes: [
+          GoRoute(
+            path: '/today',
+            pageBuilder: _fadePage((_) => const TodayScreen()),
+          ),
+          GoRoute(
+            path: '/calendar',
+            pageBuilder: _fadePage((_) => const CalendarScreen()),
+          ),
+          GoRoute(
+            path: '/insights',
+            pageBuilder: _fadePage((_) => const InsightsScreen()),
+          ),
+          GoRoute(
+            path: '/my-data',
+            pageBuilder: _fadePage((_) => const MyDataScreen()),
+          ),
+          GoRoute(
+            path: '/settings',
+            pageBuilder: _fadePage((_) => const SettingsScreen()),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/export',
+        pageBuilder: _fadePage((_) => const ExportScreen()),
+      ),
+      GoRoute(
+        path: '/import',
+        pageBuilder: _fadePage((_) => const ImportScreen()),
+      ),
+      GoRoute(
+        path: '/privacy-check',
+        pageBuilder: _fadePage((_) => const PrivacyCheckScreen()),
+      ),
+      GoRoute(
+        path: '/delete-data',
+        pageBuilder: _fadePage((_) => const DeleteDataScreen()),
+      ),
+      GoRoute(
+        path: '/app-lock',
+        pageBuilder: _fadePage((_) => const AppLockScreen()),
+      ),
+      GoRoute(
+        path: '/notifications',
+        pageBuilder: _fadePage((_) => const NotificationSettingsScreen()),
+      ),
+      GoRoute(
+        path: '/private-session',
+        pageBuilder: _fadePage((_) => const PrivateSessionModeScreen()),
+      ),
+      GoRoute(
+        path: '/local-backup',
+        pageBuilder: _fadePage((_) => const LocalBackupSettingsScreen()),
+      ),
+      GoRoute(
+        path: '/crash-report',
+        pageBuilder: _fadePage((_) => const CrashReportScreen()),
+      ),
+    ],
+  );
+});
+
+/// Bridges the [appSettingsProvider] stream into a [Listenable] so go_router
+/// re-runs `redirect` whenever settings change (e.g. after onboarding).
+class _RouterRefresh extends ChangeNotifier {
+  _RouterRefresh(Ref ref) {
+    _sub = ref.listen<dynamic>(
+      appSettingsProvider,
+      (_, _) => notifyListeners(),
+    );
+  }
+
+  late final ProviderSubscription<dynamic> _sub;
+
+  @override
+  void dispose() {
+    _sub.close();
+    super.dispose();
+  }
+}
+
+GoRouterPageBuilder _fadePage(WidgetBuilder builder) {
+  return (context, state) {
+    return CustomTransitionPage<void>(
+      key: state.pageKey,
+      child: builder(context),
+      transitionDuration: Motion.base,
+      reverseTransitionDuration: Motion.fast,
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        final disable = MediaQuery.disableAnimationsOf(context);
+        if (disable) return child;
+        return FadeTransition(
+          opacity: CurvedAnimation(parent: animation, curve: Motion.gentle),
+          child: child,
+        );
       },
-      routes: [
-        GoRoute(
-          path: '/today',
-          builder: (context, state) => const TodayScreen(),
-        ),
-        GoRoute(
-          path: '/calendar',
-          builder: (context, state) => const CalendarScreen(),
-        ),
-        GoRoute(
-          path: '/insights',
-          builder: (context, state) => const InsightsScreen(),
-        ),
-        GoRoute(
-          path: '/my-data',
-          builder: (context, state) => const MyDataScreen(),
-        ),
-        GoRoute(
-          path: '/settings',
-          builder: (context, state) => const SettingsScreen(),
-        ),
-      ],
-    ),
-    GoRoute(
-      path: '/export',
-      builder: (context, state) => const ExportScreen(),
-    ),
-    GoRoute(
-      path: '/import',
-      builder: (context, state) => const ImportScreen(),
-    ),
-    GoRoute(
-      path: '/privacy-check',
-      builder: (context, state) => const PrivacyCheckScreen(),
-    ),
-    GoRoute(
-      path: '/delete-data',
-      builder: (context, state) => const DeleteDataScreen(),
-    ),
-    GoRoute(
-      path: '/app-lock',
-      builder: (context, state) => const AppLockScreen(),
-    ),
-    GoRoute(
-      path: '/notifications',
-      builder: (context, state) => const NotificationSettingsScreen(),
-    ),
-    GoRoute(
-      path: '/private-session',
-      builder: (context, state) => const PrivateSessionModeScreen(),
-    ),
-    GoRoute(
-      path: '/local-backup',
-      builder: (context, state) => const LocalBackupSettingsScreen(),
-    ),
-    GoRoute(
-      path: '/crash-report',
-      builder: (context, state) => const CrashReportScreen(),
-    ),
-  ],
-);
+    );
+  };
+}
 
 class AppScaffold extends StatelessWidget {
   const AppScaffold({super.key, required this.child});
@@ -113,8 +171,6 @@ class AppScaffold extends StatelessWidget {
     final location = GoRouterState.of(context).uri.toString();
 
     return Scaffold(
-      // ShellRoute `child` can receive loose constraints; expanding avoids a
-      // zero-height body (blank tab) when nested with inner Scaffolds.
       body: SizedBox.expand(child: child),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex(location),

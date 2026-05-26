@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/flow_safe_colors.dart';
-import '../../../widgets/flow_safe_app_header.dart';
+import '../../../app/flow_safe_tokens.dart';
+import '../../../widgets/flow_safe_app_bar.dart';
+import '../../../widgets/flow_safe_list_tile.dart';
+import '../../../widgets/flow_safe_section_card.dart';
 
 class MyDataScreen extends StatelessWidget {
   const MyDataScreen({super.key});
@@ -12,170 +15,118 @@ class MyDataScreen extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: FlowSafeColors.creamSurface,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          children: [
-            const FlowSafeAppHeader(),
-            Text(
-              'My Data',
-              style: theme.textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF1A1A1A),
-              ),
+      body: CustomScrollView(
+        slivers: [
+          const FlowSafeSliverAppBar.large(
+            title: 'My Data',
+            subtitle: 'Privacy controls and exports',
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              Insets.xl,
+              0,
+              Insets.xl,
+              Insets.xxl,
             ),
-            const SizedBox(height: 6),
-            Text(
-              'Manage your privacy and security settings.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: const Color(0xFF6B6B6B),
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: FlowSafeColors.privacyBannerBg,
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.verified_user_outlined, color: FlowSafeColors.sage, size: 28),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Privacy First',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF2F3D2E),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text.rich(
-                          TextSpan(
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: const Color(0xFF4A5648),
-                              height: 1.4,
-                            ),
-                            children: const [
-                              TextSpan(
-                                text: 'FlowSafe is offline-first. Your ',
-                              ),
-                              TextSpan(
-                                text: 'data',
-                                style: TextStyle(fontWeight: FontWeight.w700),
-                              ),
-                              TextSpan(
-                                text:
-                                    ' stays securely on your device, not on our servers.',
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+            sliver: SliverList.list(
+              children: [
+                _PrivacyBanner(),
+                const SizedBox(height: Insets.lg),
+                _SectionLabel(text: 'EXPORT & IMPORT'),
+                FlowSafeSectionCard(
+                  tone: FlowSafeSectionTone.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Insets.sm,
+                    vertical: Insets.sm,
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            _SectionLabel(text: 'DATA CONTROL'),
-            _SettingsTile(
-              icon: Icons.download_rounded,
-              iconBg: const Color(0xFFF0E8F7),
-              iconColor: const Color(0xFF6B5B8C),
-              title: 'Export Encrypted Backup',
-              subtitle: 'Create a private backup file you can store anywhere.',
-              onTap: () => context.push('/export'),
-            ),
-            _SettingsTile(
-              icon: Icons.upload_rounded,
-              iconBg: const Color(0xFFF0E8F7),
-              iconColor: const Color(0xFF6B5B8C),
-              title: 'Import Backup',
-              subtitle: 'Restore from a backup you previously exported.',
-              onTap: () => context.push('/import'),
-            ),
-            _SettingsTile(
-              icon: Icons.description_outlined,
-              iconBg: const Color(0xFFE8F0FA),
-              iconColor: const Color(0xFF4A6FA8),
-              title: 'Export Data',
-              subtitle: 'Download as CSV or JSON for personal use.',
-              onTap: () => context.push('/export'),
-            ),
-            const SizedBox(height: 20),
-            _SectionLabel(text: 'SECURITY'),
-            _SettingsTile(
-              icon: Icons.fingerprint_rounded,
-              iconBg: FlowSafeColors.insightMint,
-              iconColor: FlowSafeColors.sage,
-              title: 'App Lock',
-              subtitle: 'Protect the app with PIN or biometrics later.',
-              onTap: () => context.push('/app-lock'),
-            ),
-            _SettingsTile(
-              icon: Icons.shield_outlined,
-              iconBg: const Color(0xFFF0F0F0),
-              iconColor: const Color(0xFF6B6B6B),
-              title: 'Privacy Promise',
-              subtitle: 'How FlowSafe treats your information.',
-              onTap: () => context.push('/privacy-promise'),
-            ),
-            const SizedBox(height: 20),
-            _SectionLabel(text: 'SAFETY'),
-            _SettingsTile(
-              icon: Icons.bug_report_outlined,
-              iconBg: const Color(0xFFF0F0F0),
-              iconColor: const Color(0xFF6B6B6B),
-              title: 'Manual Crash Report',
-              subtitle: 'Review a sanitized report before sharing.',
-              onTap: () => context.push('/crash-report'),
-              trailing: FilledButton.tonal(
-                onPressed: () => context.push('/crash-report'),
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                  child: Column(
+                    children: [
+                      FlowSafeListTile(
+                        icon: Icons.description_outlined,
+                        iconBg: FlowSafeColors.insightBlue,
+                        iconColor: FlowSafeColors.iconAccentBlue,
+                        title: 'Export Data',
+                        subtitle:
+                            'Download your logs as CSV or JSON for personal use.',
+                        onTap: () => context.push('/export'),
+                      ),
+                      const Divider(height: 1, indent: Insets.huge),
+                      FlowSafeListTile(
+                        icon: Icons.upload_rounded,
+                        iconBg: FlowSafeColors.lavenderChip,
+                        iconColor: FlowSafeColors.iconAccentPurple,
+                        title: 'Import Backup',
+                        subtitle:
+                            'Restore from a backup you previously exported.',
+                        onTap: () => context.push('/import'),
+                      ),
+                    ],
+                  ),
                 ),
-                child: const Text('Send'),
-              ),
+                const SizedBox(height: Insets.lg),
+                _SectionLabel(text: 'PRIVACY & SAFETY'),
+                FlowSafeSectionCard(
+                  tone: FlowSafeSectionTone.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Insets.sm,
+                    vertical: Insets.sm,
+                  ),
+                  child: Column(
+                    children: [
+                      FlowSafeListTile(
+                        icon: Icons.shield_outlined,
+                        title: 'Privacy Promise',
+                        subtitle: 'How FlowSafe treats your information.',
+                        onTap: () => context.push('/privacy-promise'),
+                      ),
+                      const Divider(height: 1, indent: Insets.huge),
+                      FlowSafeListTile(
+                        icon: Icons.fact_check_outlined,
+                        iconBg: FlowSafeColors.insightBlue,
+                        iconColor: FlowSafeColors.iconAccentBlue,
+                        title: 'Privacy Check',
+                        subtitle:
+                            'See exactly what the app does and does not do.',
+                        onTap: () => context.push('/privacy-check'),
+                      ),
+                      const Divider(height: 1, indent: Insets.huge),
+                      FlowSafeListTile(
+                        icon: Icons.bug_report_outlined,
+                        title: 'Manual Crash Report',
+                        subtitle: 'Review a sanitized report before sharing.',
+                        onTap: () => context.push('/crash-report'),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: Insets.lg),
+                _SectionLabel(text: 'DANGER ZONE'),
+                FlowSafeSectionCard(
+                  tone: FlowSafeSectionTone.warning,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Insets.sm,
+                    vertical: Insets.sm,
+                  ),
+                  child: FlowSafeListTile(
+                    icon: Icons.delete_outline_rounded,
+                    destructive: true,
+                    title: 'Delete All Data',
+                    subtitle:
+                        'Remove period logs, symptoms, and notes from this device.',
+                    onTap: () => context.push('/delete-data'),
+                  ),
+                ),
+                const SizedBox(height: Insets.lg),
+                Text(
+                  'Your data lives on this device only. FlowSafe does not '
+                  'sync to the cloud or share it with anyone.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
             ),
-            const SizedBox(height: 10),
-            _DeleteTile(onTap: () => context.push('/delete-data')),
-            const SizedBox(height: 20),
-            _SettingsTile(
-              icon: Icons.folder_special_outlined,
-              iconBg: const Color(0xFFE8F4F0),
-              iconColor: FlowSafeColors.sage,
-              title: 'Local Encrypted Backup',
-              subtitle: 'Optional backup inside app-private storage.',
-              onTap: () => context.push('/local-backup'),
-            ),
-            _SettingsTile(
-              icon: Icons.visibility_off_outlined,
-              iconBg: FlowSafeColors.lavenderChip,
-              iconColor: const Color(0xFF5C5670),
-              title: 'Private Session Mode',
-              subtitle: 'Delete session data unless exported.',
-              onTap: () => context.push('/private-session'),
-            ),
-            _SettingsTile(
-              icon: Icons.fact_check_outlined,
-              iconBg: const Color(0xFFE8F0FA),
-              iconColor: const Color(0xFF4A6FA8),
-              title: 'Privacy Check',
-              subtitle: 'See what the app does and does not do.',
-              onTap: () => context.push('/privacy-check'),
-            ),
-            const SizedBox(height: 24),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -189,147 +140,50 @@ class _SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10, top: 4),
+      padding: const EdgeInsets.fromLTRB(Insets.xs, 0, 0, Insets.sm),
       child: Text(
         text,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              letterSpacing: 0.12,
-              fontWeight: FontWeight.w600,
-              color: const Color(0xFF9A9A9A),
-            ),
+          letterSpacing: 1.2,
+          fontWeight: FontWeight.w700,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
       ),
     );
   }
 }
 
-class _SettingsTile extends StatelessWidget {
-  const _SettingsTile({
-    required this.icon,
-    required this.iconBg,
-    required this.iconColor,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.trailing,
-  });
-
-  final IconData icon;
-  final Color iconBg;
-  final Color iconColor;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  final Widget? trailing;
-
+class _PrivacyBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Card(
-        elevation: 1,
-        shadowColor: FlowSafeColors.sage.withValues(alpha: 0.06),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(24),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-            child: Row(
+    return FlowSafeSectionCard(
+      tone: FlowSafeSectionTone.privacy,
+      padding: const EdgeInsets.all(Insets.lg),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.verified_user_outlined,
+            color: theme.colorScheme.primary,
+            size: 28,
+          ),
+          const SizedBox(width: Insets.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
-                  child: Icon(icon, color: iconColor, size: 22),
+                Text('Privacy First', style: theme.textTheme.titleSmall),
+                const SizedBox(height: 4),
+                Text(
+                  'FlowSafe is offline-first. Your data stays on your '
+                  'device, not on our servers.',
+                  style: theme.textTheme.bodyMedium,
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF2C2C2C),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: const Color(0xFF6B6B6B),
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                trailing ??
-                    Icon(Icons.chevron_right_rounded, color: Colors.grey.shade400),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DeleteTile extends StatelessWidget {
-  const _DeleteTile({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Material(
-      color: FlowSafeColors.deleteTintBg,
-      borderRadius: BorderRadius.circular(24),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(24),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-          child: Row(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.7),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.delete_outline_rounded, color: FlowSafeColors.deleteText, size: 22),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Delete All Data',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: FlowSafeColors.deleteText,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Remove period logs, symptoms, and notes from this device.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: FlowSafeColors.deleteText.withValues(alpha: 0.85),
-                        height: 1.35,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right_rounded, color: FlowSafeColors.deleteText.withValues(alpha: 0.45)),
-            ],
-          ),
-        ),
+        ],
       ),
     );
   }

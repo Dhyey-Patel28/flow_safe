@@ -1,25 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/flow_safe_colors.dart';
+import '../../../app/flow_safe_tokens.dart';
+import '../../../app/providers.dart';
+import '../../../data/local_db/date_utils_local.dart';
 import '../../../data/models/flow_level.dart';
-import '../../../widgets/flow_safe_app_header.dart';
+import '../../../widgets/flow_safe_app_bar.dart';
+import '../../../widgets/flow_safe_day_sheet.dart';
+import '../../../widgets/flow_safe_empty_state.dart';
+import '../../../widgets/flow_safe_illustration.dart';
+import '../../../widgets/flow_safe_section_card.dart';
+import '../../../widgets/flow_safe_skeleton.dart';
 
-class _DayMarkers {
-  const _DayMarkers(this.day, this.levels);
-
-  final int day;
-  final List<FlowLevel> levels;
-}
-
-class CalendarScreen extends StatefulWidget {
+class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
 
   @override
-  State<CalendarScreen> createState() => _CalendarScreenState();
+  ConsumerState<CalendarScreen> createState() => _CalendarScreenState();
 }
 
-class _CalendarScreenState extends State<CalendarScreen> {
+class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   late DateTime _visibleMonth;
   DateTime? _selectedDate;
 
@@ -31,25 +34,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
     _syncSelectionForVisibleMonth();
   }
 
-  static const _sampleMarkers = <int, List<FlowLevel>>{
-    4: [FlowLevel.light],
-    5: [FlowLevel.light, FlowLevel.heavy],
-    6: [FlowLevel.heavy, FlowLevel.heavy, FlowLevel.heavy],
-    7: [FlowLevel.heavy, FlowLevel.heavy],
-    8: [FlowLevel.light],
-  };
-
-  List<_DayMarkers> _recentLogs() {
-    return const [
-      _DayMarkers(8, [FlowLevel.light]),
-      _DayMarkers(7, [FlowLevel.heavy]),
-      _DayMarkers(6, [FlowLevel.medium]),
-    ];
-  }
-
   void _syncSelectionForVisibleMonth() {
-    final now = DateTime.now();
-    final cur = DateTime(now.year, now.month, now.day);
+    final cur = DateUtilsLocal.dateOnly(DateTime.now());
     if (cur.year == _visibleMonth.year && cur.month == _visibleMonth.month) {
       _selectedDate = cur;
     } else {
@@ -58,352 +44,473 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   void _shiftMonth(int delta) {
+    HapticFeedback.selectionClick();
     setState(() {
       _visibleMonth = DateTime(_visibleMonth.year, _visibleMonth.month + delta);
       _syncSelectionForVisibleMonth();
     });
   }
 
-  void _onDayTapped(int day) {
+  Future<void> _onDayTapped(int day) async {
     final tapped = DateTime(_visibleMonth.year, _visibleMonth.month, day);
     setState(() => _selectedDate = tapped);
-    _openDaySheet(context, tapped);
+    HapticFeedback.selectionClick();
+    await FlowSafeDaySheet.show(context, date: tapped);
   }
 
-  void _openDaySheet(BuildContext context, DateTime date) {
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final title = DateFormat('EEEE, MMMM d').format(date);
+    final monthTitle = DateFormat('MMMM y').format(_visibleMonth);
+    final firstWeekday =
+        DateTime(_visibleMonth.year, _visibleMonth.month).weekday % 7;
+    final daysInMonth = DateTime(
+      _visibleMonth.year,
+      _visibleMonth.month + 1,
+      0,
+    ).day;
 
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: FlowSafeColors.creamSurface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+    final monthLogsAsync = ref.watch(cycleLogsForMonthProvider(_visibleMonth));
+    final markersByDay = monthLogsAsync.maybeWhen(
+      data: (logs) => <int, FlowLevel>{
+        for (final log in logs) log.date.day: log.flowLevel,
+      },
+      orElse: () => const <int, FlowLevel>{},
+    );
+
+    final recentAsync = ref.watch(recentCycleLogsProvider(5));
+
+    return Scaffold(
+      body: CustomScrollView(
+        slivers: [
+          const FlowSafeSliverAppBar.large(
+            title: 'Calendar',
+            subtitle: 'Tap any day to log flow, pain, or a note',
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              Insets.xl,
+              0,
+              Insets.xl,
+              Insets.xl,
+            ),
+            sliver: SliverList.list(
               children: [
-                Text(
-                  title,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF1A1A1A),
+                FlowSafeSectionCard(
+                  tone: FlowSafeSectionTone.white,
+                  padding: const EdgeInsets.fromLTRB(
+                    Insets.md,
+                    Insets.lg,
+                    Insets.md,
+                    Insets.lg,
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Log flow for this day',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: const Color(0xFF6B6B6B),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                for (final level in FlowLevel.values)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Material(
-                      color: level.flowBackground,
-                      borderRadius: BorderRadius.circular(16),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () {
-                          Navigator.of(ctx).pop();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                '${level.label} saved for ${DateFormat('MMM d').format(date)}',
-                              ),
-                            ),
-                          );
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 14,
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          IconButton(
+                            tooltip: 'Previous month',
+                            onPressed: () => _shiftMonth(-1),
+                            icon: const Icon(Icons.chevron_left_rounded),
                           ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.water_drop_rounded,
-                                color: level.flowForeground,
-                              ),
-                              const SizedBox(width: 12),
-                              Text(
-                                level.label,
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  color: level.flowForeground,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
+                          Expanded(
+                            child: Text(
+                              monthTitle,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.titleLarge,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Next month',
+                            onPressed: () => _shiftMonth(1),
+                            icon: const Icon(Icons.chevron_right_rounded),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: Insets.sm),
+                      const _WeekdayRow(),
+                      const SizedBox(height: Insets.md),
+                      _MonthGrid(
+                        firstWeekday: firstWeekday,
+                        daysInMonth: daysInMonth,
+                        visibleMonth: _visibleMonth,
+                        selectedDate: _selectedDate,
+                        markersByDay: markersByDay,
+                        onDayTapped: _onDayTapped,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: Insets.lg),
+                const _FlowLegend(),
+                const SizedBox(height: Insets.xl),
+                Text('Recent Logs', style: theme.textTheme.titleLarge),
+                const SizedBox(height: Insets.md),
+                recentAsync.when(
+                  loading: () => Column(
+                    children: const [
+                      FlowSafeSkeletonCard(height: 72),
+                      SizedBox(height: Insets.sm),
+                      FlowSafeSkeletonCard(height: 72),
+                    ],
+                  ),
+                  error: (_, _) => const FlowSafeEmptyState(
+                    illustration: FlowSafeIllustration.empty,
+                    headline: 'Could not load recent logs',
+                    body: 'Pull down to retry, or restart the app.',
+                  ),
+                  data: (logs) {
+                    if (logs.isEmpty) {
+                      return FlowSafeSectionCard(
+                        tone: FlowSafeSectionTone.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Insets.lg,
+                          vertical: Insets.lg,
+                        ),
+                        child: const FlowSafeEmptyState(
+                          compact: true,
+                          illustration: FlowSafeIllustration.empty,
+                          headline: 'No logs yet',
+                          body:
+                              'Tap a day in the grid above or use Today to start.',
+                        ),
+                      );
+                    }
+                    return Column(
+                      children: [
+                        for (final log in logs)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: Insets.sm),
+                            child: _RecentLogRow(
+                              date: log.date,
+                              level: log.flowLevel,
+                              hasNote: (log.note ?? '').isNotEmpty,
+                              hasPain: log.painLevel != null,
+                              onTap: () async {
+                                setState(() {
+                                  _visibleMonth = DateTime(
+                                    log.date.year,
+                                    log.date.month,
+                                  );
+                                  _selectedDate = log.date;
+                                });
+                                await FlowSafeDaySheet.show(
+                                  context,
+                                  date: log.date,
+                                );
+                              },
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WeekdayRow extends StatelessWidget {
+  const _WeekdayRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      children: ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+          .map(
+            (d) => Expanded(
+              child: Text(
+                d,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          )
+          .toList(),
+    );
+  }
+}
+
+class _MonthGrid extends StatelessWidget {
+  const _MonthGrid({
+    required this.firstWeekday,
+    required this.daysInMonth,
+    required this.visibleMonth,
+    required this.selectedDate,
+    required this.markersByDay,
+    required this.onDayTapped,
+  });
+
+  final int firstWeekday;
+  final int daysInMonth;
+  final DateTime visibleMonth;
+  final DateTime? selectedDate;
+  final Map<int, FlowLevel> markersByDay;
+  final ValueChanged<int> onDayTapped;
+
+  bool _isToday(int day) {
+    final now = DateTime.now();
+    return now.year == visibleMonth.year &&
+        now.month == visibleMonth.month &&
+        now.day == day;
+  }
+
+  bool _isDaySelected(int day) {
+    if (selectedDate == null) return false;
+    return selectedDate!.year == visibleMonth.year &&
+        selectedDate!.month == visibleMonth.month &&
+        selectedDate!.day == day;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: firstWeekday + daysInMonth,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 7,
+        mainAxisExtent: 52,
+      ),
+      itemBuilder: (context, index) {
+        if (index < firstWeekday) return const SizedBox.shrink();
+        final day = index - firstWeekday + 1;
+        final isSelected = _isDaySelected(day);
+        final isToday = _isToday(day);
+        final level = markersByDay[day];
+        final markerColor = (level == null || level == FlowLevel.none)
+            ? null
+            : level.markerDot;
+
+        final fmtted = DateFormat(
+          'MMMM d',
+        ).format(DateTime(visibleMonth.year, visibleMonth.month, day));
+
+        return Semantics(
+          button: true,
+          selected: isSelected,
+          label: 'Open log for $fmtted',
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () => onDayTapped(day),
+              customBorder: const CircleBorder(),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Hero(
+                      tag:
+                          'day-sheet-${DateTime(visibleMonth.year, visibleMonth.month, day).toIso8601String()}',
+                      child: Material(
+                        color: Colors.transparent,
+                        child: AnimatedContainer(
+                          duration: Motion.fast,
+                          curve: Motion.gentle,
+                          width: 36,
+                          height: 36,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? theme.colorScheme.primary
+                                : null,
+                            shape: BoxShape.circle,
+                            border: !isSelected && isToday
+                                ? Border.all(
+                                    color: theme.colorScheme.primary.withValues(
+                                      alpha: 0.55,
+                                    ),
+                                    width: 1.5,
+                                  )
+                                : null,
+                          ),
+                          child: Text(
+                            '$day',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: isSelected
+                                  ? theme.colorScheme.onPrimary
+                                  : null,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-              ],
+                    const SizedBox(height: 2),
+                    SizedBox(
+                      height: 6,
+                      child: markerColor == null
+                          ? null
+                          : Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: markerColor,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         );
       },
     );
   }
+}
 
-  bool _isDaySelected(int day) {
-    if (_selectedDate == null) return false;
-    return _selectedDate!.year == _visibleMonth.year &&
-        _selectedDate!.month == _visibleMonth.month &&
-        _selectedDate!.day == day;
-  }
+class _FlowLegend extends StatelessWidget {
+  const _FlowLegend();
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final monthTitle = DateFormat('MMMM').format(_visibleMonth);
-    final firstWeekday = DateTime(_visibleMonth.year, _visibleMonth.month).weekday % 7;
-    final daysInMonth = DateTime(_visibleMonth.year, _visibleMonth.month + 1, 0).day;
-
-    return Scaffold(
-      backgroundColor: FlowSafeColors.creamSurface,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+    final entries = <(FlowLevel, String)>[
+      (FlowLevel.spotting, 'Spotting'),
+      (FlowLevel.medium, 'Period'),
+      (FlowLevel.heavy, 'Heavy'),
+    ];
+    return Wrap(
+      spacing: Insets.md,
+      runSpacing: Insets.sm,
+      children: [
+        for (final (level, label) in entries)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: level.markerDot,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: Insets.xs),
+              Text(
+                label,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const FlowSafeAppHeader(),
-            Text(
-              'Calendar',
-              style: theme.textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF1A1A1A),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Card(
-              elevation: 2,
-              shadowColor: FlowSafeColors.sage.withValues(alpha: 0.08),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 16, 12, 20),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        IconButton(
-                          onPressed: () => _shiftMonth(-1),
-                          icon: const Icon(Icons.chevron_left_rounded),
-                          color: FlowSafeColors.sage,
-                        ),
-                        Expanded(
-                          child: Text(
-                            monthTitle,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFF2C2C2C),
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => _shiftMonth(1),
-                          icon: const Icon(Icons.chevron_right_rounded),
-                          color: FlowSafeColors.sage,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: ['S', 'M', 'T', 'W', 'T', 'F', 'S']
-                          .map(
-                            (d) => Expanded(
-                              child: Text(
-                                d,
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: const Color(0xFF9CA3A0),
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          )
-                          .toList(),
-                    ),
-                    const SizedBox(height: 10),
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: firstWeekday + daysInMonth,
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 7,
-                        mainAxisExtent: 52,
-                      ),
-                      itemBuilder: (context, index) {
-                        if (index < firstWeekday) return const SizedBox.shrink();
-                        final day = index - firstWeekday + 1;
-                        final isSelected = _isDaySelected(day);
-                        final markers = _sampleMarkers[day] ?? const <FlowLevel>[];
-
-                        return Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: () => _onDayTapped(day),
-                            customBorder: const CircleBorder(),
-                            child: Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  AnimatedContainer(
-                                    duration: const Duration(milliseconds: 160),
-                                    curve: Curves.easeOut,
-                                    width: 36,
-                                    height: 36,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: isSelected ? FlowSafeColors.sage : null,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Text(
-                                      '$day',
-                                      style: theme.textTheme.bodyMedium?.copyWith(
-                                        fontWeight:
-                                            isSelected ? FontWeight.w700 : FontWeight.w500,
-                                        color: isSelected
-                                            ? Colors.white
-                                            : const Color(0xFF2C2C2C),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  SizedBox(
-                                    height: 6,
-                                    child: markers.isEmpty
-                                        ? null
-                                        : Row(
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            children: [
-                                              for (final m in markers.take(3))
-                                                Padding(
-                                                  padding:
-                                                      const EdgeInsets.symmetric(horizontal: 1),
-                                                  child: Container(
-                                                    width: 5,
-                                                    height: 5,
-                                                    decoration: BoxDecoration(
-                                                      color: m.markerDot,
-                                                      shape: BoxShape.circle,
-                                                    ),
-                                                  ),
-                                                ),
-                                            ],
-                                          ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
+            Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.55),
+                  width: 1.5,
                 ),
               ),
             ),
-            const SizedBox(height: 28),
+            const SizedBox(width: Insets.xs),
             Text(
-              'Recent Logs',
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF1A1A1A),
+              'Today',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 12),
-            for (final log in _recentLogs())
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _RecentLogRow(
-                  monthLabel: DateFormat('MMM').format(_visibleMonth),
-                  day: log.day,
-                  primary: log.levels.first,
-                  subtitle: log.levels.first.label +
-                      (log.levels.length > 1 ? ' + more' : ''),
-                ),
-              ),
-            const SizedBox(height: 16),
           ],
         ),
-      ),
+      ],
     );
   }
 }
 
 class _RecentLogRow extends StatelessWidget {
   const _RecentLogRow({
-    required this.monthLabel,
-    required this.day,
-    required this.primary,
-    required this.subtitle,
+    required this.date,
+    required this.level,
+    required this.hasNote,
+    required this.hasPain,
+    required this.onTap,
   });
 
-  final String monthLabel;
-  final int day;
-  final FlowLevel primary;
-  final String subtitle;
+  final DateTime date;
+  final FlowLevel level;
+  final bool hasNote;
+  final bool hasPain;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDarkDrop = primary == FlowLevel.heavy ||
-        primary == FlowLevel.veryHeavy ||
-        primary == FlowLevel.medium;
-    final circleBg = primary.flowBackground;
-    final iconColor = isDarkDrop ? Colors.white : primary.flowForeground;
+    final isDarkDrop =
+        level == FlowLevel.heavy ||
+        level == FlowLevel.veryHeavy ||
+        level == FlowLevel.medium;
+    final iconColor = isDarkDrop ? Colors.white : level.flowForeground;
+    final tags = <String>[
+      level.label,
+      if (hasPain) 'Pain',
+      if (hasNote) 'Note',
+    ];
 
-    return Card(
-      elevation: 1,
-      shadowColor: FlowSafeColors.sage.withValues(alpha: 0.06),
+    return Material(
+      color: theme.cardTheme.color,
+      borderRadius: BorderRadius.circular(Radii.xl),
       child: InkWell(
-        borderRadius: BorderRadius.circular(28),
-        onTap: () {},
+        borderRadius: BorderRadius.circular(Radii.xl),
+        onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          padding: const EdgeInsets.symmetric(
+            horizontal: Insets.md,
+            vertical: Insets.md,
+          ),
           child: Row(
             children: [
               Container(
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: circleBg,
+                  color: level.flowBackground,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(Icons.water_drop_rounded, color: iconColor, size: 24),
+                child: Icon(
+                  Icons.water_drop_rounded,
+                  color: iconColor,
+                  size: 24,
+                ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: Insets.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '$monthLabel $day',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF1A1A1A),
-                      ),
+                      DateFormat('EEE, MMM d').format(date),
+                      style: theme.textTheme.titleSmall,
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: const Color(0xFF6B6B6B),
-                      ),
-                    ),
+                    Text(tags.join(' · '), style: theme.textTheme.bodyMedium),
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: FlowSafeColors.sage.withValues(alpha: 0.5)),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: FlowSafeColors.sage.withValues(alpha: 0.5),
+              ),
             ],
           ),
         ),

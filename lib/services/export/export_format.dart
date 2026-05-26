@@ -1,5 +1,1 @@
-enum ExportFormat {
-  encryptedBackup,
-  json,
-  csv,
-}
+enum ExportFormat { encryptedBackup, json, csv }
