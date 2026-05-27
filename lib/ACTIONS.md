@@ -39,3 +39,5 @@
   - simple mode, add something when I click it, it takes me to a new page like app lock, etc.
   - fertility insights page
 - Research a model about insights for insight page and settings.
+- Add a logo for the app, maybe a splash screen
+- test for ios, android, (not necessary - web app, windows, macOS app).
