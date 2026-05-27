@@ -1,0 +1,41 @@
+# TODO:
+- Once you finished onboarding, so you are on You're all set page, then dont allow users to scroll to previous pages.
+- Once you load onboarding calendar screen, it should select today's date by default. User can change today's date. 
+- Once user hits change, the app should save the previous date entered and directly open the calendar, it should not reset the input and user has click twice to open calendar.
+- Inquire about if users should be allowed to enter input till past year in onboarding, and month is not changing, only year is changing.
+- Do not allow future dates to be selected.
+- Users should be able to click on months to change the month from the range of months
+- Users should be able to click on year to view year calendar and change years.
+- if user skips the onboarding guide, the cycle day should be 0, 0 logs, placeholder insights looks bad when there is no data, the icon for no data looks weird.
+- make cycle history a bit user-friendly and interactive, zoomable graph on click.
+- Add functionality for all features in My Data
+  - Export: 
+    - encrypted backup
+    - json export
+    - csv export
+  - Import
+    - Choose Backup File
+  - Collapse privacy promise and privacy check into one and merge that page into privacy first notice and make that a card.
+  - Change Manual crash report page by making it functional, right now it is static card.
+- In all pages title and page title are similar
+- extra space between how was your flow today and no flow and spotting
+- gradient scheme for flow drop background and be more consistent, right now the no flow is close to invisible background, and very heavy is very into the eyes.
+- pain level 1-5 instead of 1-10
+- vertical alignment of text on left or right depending on the side should be same so it looks consistent and professional
+- Change anything worth remembering to something thoughtful, it might sound hurtful to user.
+- remove app lock icon in header on all page, thought is why would user need to change that setting every day?
+- maybe make the legend a tiny bit bigger
+- recent logs show 3, and then something like view more, which show all the logs prior to it.
+- recent logs should become monthly logs, so for April, it becomes April logs.
+- View more should have filter for years or months for user to find the perfect log.
+- In calendar page, after week letter there is extra space between week and days.
+- in insights, the small cards containing avg cycle, avg period and periods should become like icon and title in one line and the value in second line.
+- the content in those small cards should be center aligned, and the font size should be increased relatively so that each element's size increases in same ratio
+- In setting implement
+  - App lock
+  - Private Session Mode
+  - Local encrypted backup
+  - notifications, space to add/edit private notification text.
+  - simple mode, add something when I click it, it takes me to a new page like app lock, etc.
+  - fertility insights page
+- Research a model about insights for insight page and settings.
