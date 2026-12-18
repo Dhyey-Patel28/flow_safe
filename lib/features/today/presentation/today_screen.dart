@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
@@ -637,7 +638,23 @@ class _PredictionBody extends StatelessWidget {
               ? const SizedBox.shrink()
               : Padding(
                   padding: const EdgeInsets.only(top: Insets.md),
-                  child: Text(detail!, style: theme.textTheme.bodyMedium),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(detail!, style: theme.textTheme.bodyMedium),
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(48, 48),
+                          alignment: Alignment.centerLeft,
+                        ),
+                        onPressed: () => context.go('/insights'),
+                        child: const Text(
+                          'When estimates may be less reliable',
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
         ),
       ],

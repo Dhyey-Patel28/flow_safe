@@ -200,16 +200,39 @@ void main() {
     expect(lock.record, isNull);
   });
 
-  test('a lock that cannot be removed does not fail the deletion', () async {
-    final lock = InMemoryAppLockStore()..failing = true;
-    await createEncryptedDataWithExtras();
-    await DataDeletionService(
-      keyStore: keys,
-      dataDirectory: () async => dir,
-      appLock: lock,
-    ).deleteEverything();
-    expect(await keys.readDatabaseKey(), isNull);
-  });
+  test(
+    'a lock that cannot be removed leaves the deletion to be finished',
+    () async {
+      final lock = InMemoryAppLockStore()..failing = true;
+      await createEncryptedDataWithExtras();
+      await expectLater(
+        DataDeletionService(
+          keyStore: keys,
+          dataDirectory: () async => dir,
+          appLock: lock,
+        ).deleteEverything(),
+        throwsA(isA<KeyStoreException>()),
+      );
+      expect(await keys.readDatabaseKey(), isNull);
+      // Next launch: the lock works again and the pending deletion finishes.
+      lock.failing = false;
+      lock.record = AppLockRecord(
+        salt: Uint8List(16),
+        hash: Uint8List(32),
+        memoryKiB: 1024,
+        passes: 1,
+      );
+      expect(
+        await DataDeletionService.finishPendingDeletion(
+          dir,
+          keys,
+          appLock: lock,
+        ),
+        isTrue,
+      );
+      expect(lock.record, isNull);
+    },
+  );
 
   test('if the marker cannot be written, nothing is deleted', () async {
     await createEncryptedDataWithExtras();

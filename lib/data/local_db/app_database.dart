@@ -1,3 +1,4 @@
+import '../../services/security/app_lock_service.dart';
 import 'dart:async';
 
 import 'package:drift/drift.dart';
@@ -20,7 +21,8 @@ part 'app_database.g.dart';
   daos: [CycleLogDao, SymptomDao, SettingsDao],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase(DeviceKeyStore keyStore) : super(openFlowSafeDatabase(keyStore));
+  AppDatabase(DeviceKeyStore keyStore, {AppLockStore? appLock})
+    : super(openFlowSafeDatabase(keyStore, appLock: appLock));
 
   /// Constructor used by tests with `NativeDatabase.memory()`.
   AppDatabase.forTesting(super.executor);

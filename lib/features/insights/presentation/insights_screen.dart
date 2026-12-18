@@ -221,9 +221,9 @@ class _Insights extends StatelessWidget {
               Expanded(
                 child: Text(
                   stats.typicalPeriodLength == null
-                      ? 'Shown once FlowSafe knows how long a period '
-                            'lasted. Log each bleeding day, or "No flow" on '
-                            'the first day it stops.'
+                      ? 'Shown once FlowSafe can estimate how long your '
+                            'periods last. Log each bleeding day, or "No '
+                            'flow" on the first day it stops.'
                       : 'First to last bleeding day you logged. Many periods '
                             'last 3–7 days (the shaded arc).',
                   style: theme.textTheme.bodyMedium,
@@ -397,8 +397,9 @@ class _TrackRecordCard extends ConsumerWidget {
         icon: Icons.fact_check_outlined,
         title: 'How estimates fit your past logs',
         summary: Text(
-          '${record.hits} of the last ${record.evaluated} logged starts fell '
-          'inside the estimated window.',
+          'Replaying your current logs, ${record.hits} of the last '
+          '${record.evaluated} logged starts fell inside the estimated '
+          'window.',
           style: theme.textTheme.bodyMedium,
         ),
         details: Text(
@@ -534,7 +535,7 @@ class _ModelInfoCard extends StatelessWidget {
       title: 'How estimates work',
       summary: Text(
         'A small built-in model of typical cycles. It runs only on this '
-        'phone and saves nothing about you.',
+        'phone, uses your logs, and collects no extra details about you.',
         style: theme.textTheme.bodyMedium,
       ),
       details: Text(

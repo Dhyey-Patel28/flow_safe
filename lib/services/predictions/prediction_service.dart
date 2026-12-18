@@ -14,7 +14,8 @@ import 'population_model.dart';
 ///
 /// 1. Take up to [maxCyclesUsed] of the most recent cycle lengths,
 ///    ignoring gaps shorter than [minPlausibleCycleDays] (almost always two
-///    bleeds inside one cycle, not two cycles).
+///    bleeds inside one cycle, not two cycles) and gaps longer than
+///    [maxPlausibleCycleDays] (almost always unlogged periods).
 /// 2. The centre of the window is last period start + the **median** length.
 ///    With only one or two cycles, the median is blended with the population
 ///    model so one unusual cycle can't pull the estimate far.
@@ -45,6 +46,12 @@ class PredictionService {
   static const blendBelowCycles = 3;
 
   static const maxCyclesUsed = 12;
+
+  /// A gap between period starts longer than this is far more likely to be
+  /// months of unlogged periods than one real cycle, so it is left out of
+  /// the estimate instead of stretching it. (Real cycles this long are rare;
+  /// if one is yours, logging each period keeps the estimate accurate.)
+  static const maxPlausibleCycleDays = 120;
   static const minPlausibleCycleDays = CycleStatsService.minCountedCycleDays;
 
   /// Minimum half-width by number of cycles used.
@@ -67,7 +74,10 @@ class PredictionService {
     final uncounted = _stats.uncountedStarts(history);
     final recentStartNotCounted =
         uncounted.isNotEmpty && uncounted.last.start.isAfter(lastStart);
-    final allLengths = _stats.countedCycleLengths(history);
+    final allLengths = [
+      for (final l in _stats.countedCycleLengths(history))
+        if (l <= maxPlausibleCycleDays) l,
+    ];
     if (allLengths.isEmpty) {
       final halfWidth = _model.populationHalfWidthDays;
       final centre = DateUtilsLocal.addDays(

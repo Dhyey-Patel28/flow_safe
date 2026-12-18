@@ -103,10 +103,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             subtitle: 'Tap any day to log flow, pain, or a note',
           ),
           SliverPadding(
+            // Narrow margins keep each of the seven day columns near 48dp.
             padding: const EdgeInsets.fromLTRB(
-              Insets.xl,
+              Insets.lg,
               0,
-              Insets.xl,
+              Insets.lg,
               Insets.xl,
             ),
             sliver: SliverList.list(
@@ -114,9 +115,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 FlowSafeSectionCard(
                   tone: FlowSafeSectionTone.white,
                   padding: const EdgeInsets.fromLTRB(
-                    Insets.md,
+                    Insets.xs,
                     Insets.lg,
-                    Insets.md,
+                    Insets.xs,
                     Insets.lg,
                   ),
                   child: Column(
@@ -289,14 +290,18 @@ class _MonthGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Bigger text gets a bigger circle (and row) so numbers never clip.
+    final dayCircle = MediaQuery.textScalerOf(
+      context,
+    ).scale(36).clamp(36.0, 56.0);
     return GridView.builder(
       padding: EdgeInsets.zero,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: firstWeekday + daysInMonth,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 7,
-        mainAxisExtent: 52,
+        mainAxisExtent: dayCircle + 16,
       ),
       itemBuilder: (context, index) {
         if (index < firstWeekday) return const SizedBox.shrink();
@@ -338,8 +343,8 @@ class _MonthGrid extends StatelessWidget {
                         child: AnimatedContainer(
                           duration: Motion.fast,
                           curve: Motion.gentle,
-                          width: 36,
-                          height: 36,
+                          width: dayCircle,
+                          height: dayCircle,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: isSelected

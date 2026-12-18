@@ -75,6 +75,17 @@ void main() {
   });
 
   group('window width reflects history and variability', () {
+    test('a months-long gap is treated as unlogged periods, not a cycle', () {
+      final logs = periodsWithCycles(first, [28, 200, 29]);
+      final outcome = serviceAt(
+        lastStartOf([28, 200, 29]).add(const Duration(days: 3)),
+      ).predict(logs);
+      expect(outcome, isA<CyclePrediction>());
+      final p = outcome as CyclePrediction;
+      expect(p.cyclesUsed, 2);
+      expect(p.typicalCycleDays, lessThan(40));
+    });
+
     test('a single cycle gives a wide, low-confidence window', () {
       final p = estimate([30]);
       expect(p.typicalCycleDays, 30);

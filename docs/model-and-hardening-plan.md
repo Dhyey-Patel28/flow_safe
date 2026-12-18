@@ -238,6 +238,17 @@ wait is shortened and saved; several over-confident copy lines reworded.
 Still open: monotonic clock for waits; Android write durability unverified;
 AppCompat launch theme for Android 8 and older; PIN needed before enabling the
 fingerprint shortcut; pending-deletion recovery does not clear the lock;
-database opens before the PIN; FLAG_SECURE; calendar targets under 48dp on very
+database opens before the PIN; calendar targets under 48dp on very
 narrow phones; Heavy tile contrast and chart text alternative; expandable card
 labels; Today failure copy and track-record wording follow-ups.
+
+FLAG_SECURE: release builds (not debug) hide the Android app-switcher thumbnail and block screenshots. Compiles; not yet checked on a release build or on iOS (iOS relies on the in-app privacy cover).
+
+Batch 2026-12-18 (later): gaps between period starts longer than 120 days are
+treated as unlogged periods and left out of estimates; the PIN record is now
+cleared inside the deletion itself, including interrupted deletions finished at
+startup (a failure keeps the deletion pending); Heavy flow tile darkened to
+4.75:1 contrast; Insights wording tightened; release signing reads
+android/key.properties (see docs/release.md); calendar day targets widened.
+Edge case: if a startup deletion clears the lock after the gate already showed
+the PIN screen, the screen errors until the app is reopened; Forgot PIN works.

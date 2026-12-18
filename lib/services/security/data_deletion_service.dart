@@ -69,13 +69,6 @@ class DataDeletionService {
   /// can never cause a later launch to delete everything.
   Future<void> deleteEverything() async {
     await FileOperationLock.run(_deleteEverything);
-    // After the data is gone. A failure here is not fatal: the PIN still
-    // unlocks an empty app, and "Forgot PIN" erases it again.
-    try {
-      await appLock?.clear();
-    } on AppLockStorageException {
-      // Nothing more to do.
-    }
   }
 
   Future<void> _deleteEverything() async {
@@ -112,6 +105,7 @@ class DataDeletionService {
     Directory dir,
     DeviceKeyStore keyStore, {
     Future<Directory> Function()? legacyDirectory,
+    AppLockStore? appLock,
   }) async {
     final marker = File(p.join(dir.path, markerName));
     final temp = File(p.join(dir.path, _markerTemp));
@@ -126,6 +120,7 @@ class DataDeletionService {
       keyStore: keyStore,
       dataDirectory: () async => dir,
       legacyDirectory: legacyDirectory,
+      appLock: appLock,
     )._finish(dir);
     return true;
   }
@@ -152,6 +147,14 @@ class DataDeletionService {
       if (e is Directory) await e.delete(recursive: true);
     }
     await _shredLegacyCopies();
+    // The PIN goes with the data. Done before the marker is removed, so if
+    // it fails the next launch finishes the job instead of leaving a PIN
+    // that guards nothing.
+    try {
+      await appLock?.clear();
+    } on AppLockStorageException catch (e) {
+      throw KeyStoreException('lock record: ${e.reason}');
+    }
     await File(p.join(dir.path, markerName)).delete();
   }
 

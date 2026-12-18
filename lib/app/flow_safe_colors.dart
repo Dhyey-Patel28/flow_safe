@@ -31,7 +31,7 @@ abstract final class FlowSafeColors {
   static const Color flowSpottingBg = Color(0xFFF8E8EC);
   static const Color flowLightBg = Color(0xFFF2D4DC);
   static const Color flowMediumBg = Color(0xFFD4A3AE);
-  static const Color flowHeavyBg = Color(0xFFB87082);
+  static const Color flowHeavyBg = Color(0xFFA65D70);
   static const Color flowVeryHeavyBg = Color(0xFF8E4D5B);
 
   static const Color flowTextDark = Color(0xFF5C3540);

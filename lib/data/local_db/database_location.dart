@@ -1,3 +1,4 @@
+import '../../services/security/app_lock_service.dart';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
@@ -68,17 +69,26 @@ bool isOwnDatabaseFile(String fileName) => _ownDatabaseFile.hasMatch(fileName);
 ///
 /// If the database cannot be opened securely this throws a
 /// [DatabaseOpenException]; it never opens an unencrypted database.
-LazyDatabase openFlowSafeDatabase(DeviceKeyStore keyStore) {
-  return LazyDatabase(() => FileOperationLock.run(() => _open(keyStore)));
+LazyDatabase openFlowSafeDatabase(
+  DeviceKeyStore keyStore, {
+  AppLockStore? appLock,
+}) {
+  return LazyDatabase(
+    () => FileOperationLock.run(() => _open(keyStore, appLock)),
+  );
 }
 
-Future<QueryExecutor> _open(DeviceKeyStore keyStore) async {
+Future<QueryExecutor> _open(
+  DeviceKeyStore keyStore,
+  AppLockStore? appLock,
+) async {
   // A "delete all data" that was interrupted is finished before anything
   // is opened, so deleted data can never come back.
   await DataDeletionService.finishPendingDeletion(
     await flowSafeDataDirectory(),
     keyStore,
     legacyDirectory: getApplicationDocumentsDirectory,
+    appLock: appLock,
   );
   final dataDir = await flowSafeDataDirectory();
   // Plain-text export copies left by an interrupted save go next, even if

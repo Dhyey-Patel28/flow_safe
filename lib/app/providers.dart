@@ -34,7 +34,10 @@ import '../services/security/secure_key_service.dart';
 /// is torn down or the provider is invalidated (e.g. after deleting all
 /// data, which also destroys the key).
 final databaseProvider = Provider<AppDatabase>((ref) {
-  final db = AppDatabase(ref.watch(deviceKeyStoreProvider));
+  final db = AppDatabase(
+    ref.watch(deviceKeyStoreProvider),
+    appLock: ref.watch(appLockStoreProvider),
+  );
   ref.onDispose(() => db.close().catchError((_) {}));
   return db;
 });
