@@ -21,7 +21,7 @@ abstract final class FlowSafeColors {
   static const Color borderStrong = Color(0xFFD4D4D0);
 
   /// Primary sage for brand, nav, and success-adjacent UI.
-  static const Color sage = Color(0xFF6B7D6A);
+  static const Color sage = Color(0xFF647663);
   static const Color sageMuted = Color(0xFF8DA38B);
   static const Color sageInk = Color(0xFF4A5648);
   static const Color navPill = Color(0xFFC2D1B9);
