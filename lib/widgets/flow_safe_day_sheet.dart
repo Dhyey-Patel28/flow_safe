@@ -1,5 +1,5 @@
+import '../services/haptics/haptics_service.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
@@ -74,7 +74,7 @@ class _FlowSafeDaySheetState extends ConsumerState<FlowSafeDaySheet> {
     // Saving writes the whole day, so it must start from what is stored.
     if (_saving || !_hydrated) return;
     setState(() => _saving = true);
-    HapticFeedback.lightImpact();
+    Haptics.confirm(context);
 
     final repo = ref.read(cycleLogRepositoryProvider);
     final note = _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim();
@@ -162,7 +162,7 @@ class _FlowSafeDaySheetState extends ConsumerState<FlowSafeDaySheet> {
                 child: _FlowChips(
                   selected: _flowLevel,
                   onChanged: (l) {
-                    HapticFeedback.selectionClick();
+                    Haptics.selection(context);
                     setState(() => _flowLevel = l);
                   },
                 ),
@@ -378,7 +378,7 @@ class _PainSlider extends StatelessWidget {
           divisions: 10,
           label: isSet ? '${value!}' : 'Not set',
           onChanged: (n) {
-            HapticFeedback.selectionClick();
+            Haptics.selection(context);
             final rounded = n.round();
             onChanged(rounded == 0 ? null : rounded);
           },

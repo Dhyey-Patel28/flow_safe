@@ -1,7 +1,7 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -10,6 +10,7 @@ import '../../../app/flow_safe_colors.dart';
 import '../../../app/flow_safe_tokens.dart';
 import '../../../app/providers.dart';
 import '../../../app/settings_sync.dart';
+import '../../../services/haptics/haptics_service.dart';
 import '../../../data/local_db/date_utils_local.dart';
 import '../../../services/backup/backup_codec.dart';
 import '../../../services/backup/data_snapshot.dart';
@@ -213,7 +214,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       final result = await ref
           .read(backupServiceProvider)
           .restore(_incoming!, _mode);
-      HapticFeedback.lightImpact();
+      if (mounted) Haptics.confirm(context);
       // Done and Back decide where to go from the settings provider, which
       // can trail the database by a moment.
       final settled = await waitForSettingsToSettle(ref);

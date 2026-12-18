@@ -1,5 +1,5 @@
+import '../../../services/haptics/haptics_service.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app_lock/application/app_lock_controller.dart';
@@ -23,7 +23,7 @@ class _DeleteDataScreenState extends ConsumerState<DeleteDataScreen> {
   bool _busy = false;
 
   Future<void> _delete() async {
-    HapticFeedback.heavyImpact();
+    Haptics.warn(context);
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
@@ -123,7 +123,7 @@ class _DeleteDataScreenState extends ConsumerState<DeleteDataScreen> {
                   onChanged: _busy
                       ? null
                       : (v) {
-                          HapticFeedback.selectionClick();
+                          Haptics.selection(context);
                           setState(() => _confirm = v);
                         },
                   title: const Text('I understand this cannot be undone.'),

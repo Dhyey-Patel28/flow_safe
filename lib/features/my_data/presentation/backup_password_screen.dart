@@ -1,5 +1,5 @@
+import '../../../services/haptics/haptics_service.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/flow_safe_tokens.dart';
@@ -57,7 +57,7 @@ class _BackupPasswordScreenState extends ConsumerState<BackupPasswordScreen> {
           .save(backups.suggestedFileName('flowsafe'), bytes);
       if (!mounted) return;
       if (saved) {
-        HapticFeedback.lightImpact();
+        Haptics.confirm(context);
         _password.clear();
         _confirm.clear();
       }

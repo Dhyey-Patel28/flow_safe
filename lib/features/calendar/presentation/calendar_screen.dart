@@ -1,5 +1,5 @@
+import '../../../services/haptics/haptics_service.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -45,9 +45,26 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 
   void _shiftMonth(int delta) {
-    HapticFeedback.selectionClick();
+    Haptics.selection(context);
     setState(() {
       _visibleMonth = DateTime(_visibleMonth.year, _visibleMonth.month + delta);
+      _syncSelectionForVisibleMonth();
+    });
+  }
+
+  Future<void> _jumpToMonth() async {
+    final today = DateUtilsLocal.dateOnly(DateTime.now());
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime(_visibleMonth.year, _visibleMonth.month, 1),
+      firstDate: DateTime(today.year - 15),
+      lastDate: DateTime(today.year + 1, 12, 31),
+      initialDatePickerMode: DatePickerMode.year,
+      helpText: 'Jump to a month',
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _visibleMonth = DateTime(picked.year, picked.month);
       _syncSelectionForVisibleMonth();
     });
   }
@@ -68,7 +85,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final tapped = DateTime(_visibleMonth.year, _visibleMonth.month, day);
     if (_refuseFuture(tapped)) return;
     setState(() => _selectedDate = tapped);
-    HapticFeedback.selectionClick();
+    Haptics.selection(context);
     await FlowSafeDaySheet.show(context, date: tapped);
   }
 
@@ -130,10 +147,22 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                             icon: const Icon(Icons.chevron_left_rounded),
                           ),
                           Expanded(
-                            child: Text(
-                              monthTitle,
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.titleLarge,
+                            child: Semantics(
+                              button: true,
+                              hint: 'Opens a month and year picker',
+                              child: TextButton(
+                                style: TextButton.styleFrom(
+                                  minimumSize: const Size(48, 48),
+                                  foregroundColor:
+                                      theme.textTheme.titleLarge?.color,
+                                ),
+                                onPressed: _jumpToMonth,
+                                child: Text(
+                                  monthTitle,
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.titleLarge,
+                                ),
+                              ),
                             ),
                           ),
                           IconButton(
@@ -170,10 +199,16 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       FlowSafeSkeletonCard(height: 72),
                     ],
                   ),
-                  error: (_, _) => const FlowSafeEmptyState(
+                  error: (_, _) => FlowSafeEmptyState(
                     illustration: FlowSafeIllustration.empty,
                     headline: 'Could not load recent logs',
-                    body: 'Pull down to retry, or restart the app.',
+                    body:
+                        'Your logs are stored on this phone. Try loading '
+                        'them again.',
+                    cta: FilledButton(
+                      onPressed: () => ref.invalidate(recentCycleLogsProvider),
+                      child: const Text('Try again'),
+                    ),
                   ),
                   data: (logs) {
                     if (logs.isEmpty) {

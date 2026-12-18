@@ -1,5 +1,5 @@
+import '../../../services/haptics/haptics_service.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../app/flow_safe_tokens.dart';
 import '../../../services/security/app_lock_service.dart';
@@ -44,7 +44,7 @@ class _PinEntryState extends State<PinEntry> {
 
   Future<void> _add(String d) async {
     if (!_active || _digits.length >= AppLockService.pinLength) return;
-    HapticFeedback.selectionClick();
+    Haptics.selection(context);
     setState(() => _digits += d);
     if (_digits.length == AppLockService.pinLength) {
       final pin = _digits;

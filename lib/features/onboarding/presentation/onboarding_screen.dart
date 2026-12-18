@@ -1,3 +1,4 @@
+import '../../../services/haptics/haptics_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,7 +40,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   void _go(int next) {
-    HapticFeedback.selectionClick();
+    Haptics.selection(context);
     setState(() => _index = next);
     _controller.animateToPage(
       next,
@@ -70,7 +71,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Future<void> _finish({bool saveFirstCycle = true}) async {
     if (_saving) return;
     setState(() => _saving = true);
-    HapticFeedback.lightImpact();
+    Haptics.confirm(context);
 
     final settingsRepo = ref.read(settingsRepositoryProvider);
     final logsRepo = ref.read(cycleLogRepositoryProvider);
@@ -152,7 +153,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         flow: _lastPeriodFlow,
         onPick: _pickFirstCycle,
         onFlow: (f) {
-          HapticFeedback.selectionClick();
+          Haptics.selection(context);
           setState(() => _lastPeriodFlow = f);
         },
         onSkip: () {

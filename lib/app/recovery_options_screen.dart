@@ -1,5 +1,5 @@
+import '../services/haptics/haptics_service.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/backup/password_feedback.dart';
@@ -95,7 +95,7 @@ class _RecoveryOptionsScreenState extends ConsumerState<RecoveryOptionsScreen> {
           .save('FlowSafe-recovery-$day.recovery', bytes);
       if (!mounted) return;
       if (saved) {
-        HapticFeedback.lightImpact();
+        Haptics.confirm(context);
         setState(() => _savedFor = signature);
         _say(
           'The file was handed to the system. Check it is where you chose, '
