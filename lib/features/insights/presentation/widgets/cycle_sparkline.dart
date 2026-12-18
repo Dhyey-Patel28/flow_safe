@@ -217,8 +217,11 @@ class PeriodDurationRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // The number and "days" must fit inside, so the ring grows with the text.
+    final side =
+        size * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.2);
     return SizedBox.square(
-      dimension: size,
+      dimension: side,
       child: CustomPaint(
         painter: _RingPainter(
           average: average,

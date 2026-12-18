@@ -1,4 +1,6 @@
 import '../../../services/haptics/haptics_service.dart';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -205,25 +207,38 @@ class _FlowGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    // Square tiles at normal text; taller when larger text needs the room
+    // ("Very heavy" wraps to two lines).
+    final large = scaler.scale(1) > 1.3;
+    final columns = large ? 2 : 3;
+    final lines = large ? 2 : 1;
+    final contentHeight = 26 + Insets.xs + lines * scaler.scale(20) + 44;
     return FlowSafeSectionCard(
       tone: FlowSafeSectionTone.white,
       padding: const EdgeInsets.all(Insets.lg),
-      child: GridView.count(
-        padding: EdgeInsets.zero,
-        crossAxisCount: 3,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: Insets.sm,
-        crossAxisSpacing: Insets.sm,
-        childAspectRatio: 1.0,
-        children: [
-          for (final level in FlowLevel.values)
-            _FlowTile(
-              level: level,
-              isSelected: selected == level,
-              onTap: () => onTap(level),
-            ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final tileWidth =
+              (box.maxWidth - (columns - 1) * Insets.sm) / columns;
+          return GridView.count(
+            padding: EdgeInsets.zero,
+            crossAxisCount: columns,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: Insets.sm,
+            crossAxisSpacing: Insets.sm,
+            childAspectRatio: tileWidth / math.max(tileWidth, contentHeight),
+            children: [
+              for (final level in FlowLevel.values)
+                _FlowTile(
+                  level: level,
+                  isSelected: selected == level,
+                  onTap: () => onTap(level),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
