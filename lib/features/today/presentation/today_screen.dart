@@ -7,10 +7,11 @@ import 'package:uuid/uuid.dart';
 import '../../../app/flow_safe_colors.dart';
 import '../../../app/flow_safe_tokens.dart';
 import '../../../app/providers.dart';
-import '../../../data/local_db/date_utils_local.dart';
 import '../../../data/models/cycle_day_log.dart';
 import '../../../data/models/cycle_prediction.dart';
 import '../../../data/models/flow_level.dart';
+import '../../../services/predictions/population_model.dart';
+import '../../../services/predictions/prediction_service.dart';
 import '../../../widgets/flow_safe_app_bar.dart';
 import '../../../widgets/flow_safe_day_sheet.dart';
 import '../../../widgets/flow_safe_section_card.dart';
@@ -24,11 +25,14 @@ class TodayScreen extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     FlowLevel level,
-    CycleDayLog? existing,
+    DateTime today,
+    AsyncValue<CycleDayLog?> loaded,
   ) async {
+    // Until today's log has loaded, saving could wipe its note and pain.
+    if (!loaded.hasValue || loaded.isLoading) return;
+    final existing = loaded.value;
     HapticFeedback.lightImpact();
     final repo = ref.read(cycleLogRepositoryProvider);
-    final today = DateUtilsLocal.dateOnly(DateTime.now());
     final now = DateTime.now();
 
     await repo.upsert(
@@ -51,7 +55,8 @@ class TodayScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final today = DateUtilsLocal.dateOnly(DateTime.now());
+    // One date for showing and saving, which moves on at midnight.
+    final today = ref.watch(todayProvider);
     final titleDate = DateFormat('EEEE, MMMM d').format(today);
 
     final logAsync = ref.watch(cycleLogForDateProvider(today));
@@ -82,7 +87,7 @@ class TodayScreen extends ConsumerWidget {
                 _FlowGrid(
                   selected: selectedLevel,
                   onTap: (level) =>
-                      _onLevelTapped(context, ref, level, logAsync.value),
+                      _onLevelTapped(context, ref, level, today, logAsync),
                 ),
                 const SizedBox(height: Insets.lg),
                 _AddDetailRow(
@@ -178,7 +183,7 @@ class _CycleDayHero extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   hasDay
-                      ? 'Tracked from your last logged period start.'
+                      ? 'Counted from your last period start.'
                       : 'Log a period start to see your cycle day here.',
                   style: theme.textTheme.bodySmall,
                 ),
@@ -203,12 +208,13 @@ class _FlowGrid extends StatelessWidget {
       tone: FlowSafeSectionTone.white,
       padding: const EdgeInsets.all(Insets.lg),
       child: GridView.count(
-        crossAxisCount: 2,
+        padding: EdgeInsets.zero,
+        crossAxisCount: 3,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: Insets.md,
-        crossAxisSpacing: Insets.md,
-        childAspectRatio: 1.2,
+        mainAxisSpacing: Insets.sm,
+        crossAxisSpacing: Insets.sm,
+        childAspectRatio: 1.0,
         children: [
           for (final level in FlowLevel.values)
             _FlowTile(
@@ -283,7 +289,7 @@ class _FlowTile extends StatelessWidget {
                                 Icons.check_circle_rounded,
                                 key: const ValueKey('check'),
                                 size: 18,
-                                color: theme.colorScheme.primary,
+                                color: level.flowForeground,
                               )
                             : const SizedBox(
                                 key: ValueKey('empty'),
@@ -386,7 +392,7 @@ class _AddDetailRow extends StatelessWidget {
 class _PredictionStrip extends StatefulWidget {
   const _PredictionStrip({required this.prediction});
 
-  final AsyncValue<CyclePrediction> prediction;
+  final AsyncValue<PredictionOutcome> prediction;
 
   @override
   State<_PredictionStrip> createState() => _PredictionStripState();
@@ -395,118 +401,246 @@ class _PredictionStrip extends StatefulWidget {
 class _PredictionStripState extends State<_PredictionStrip> {
   bool _expanded = false;
 
-  String _windowText(CyclePrediction p) {
+  static String _windowText(DateTime start, DateTime end) {
     final fmt = DateFormat('MMM d');
-    final monthFmt = DateFormat('MMM');
-    final sameMonth = p.predictedStartMin.month == p.predictedStartMax.month;
-    if (sameMonth) {
-      return '${monthFmt.format(p.predictedStartMin)} '
-          '${p.predictedStartMin.day}–${p.predictedStartMax.day}';
+    if (start.month == end.month && start.year == end.year) {
+      return '${fmt.format(start)}–${end.day}';
     }
-    return '${fmt.format(p.predictedStartMin)} – ${fmt.format(p.predictedStartMax)}';
+    return '${fmt.format(start)} – ${fmt.format(end)}';
   }
+
+  static String _cycles(int n) => '$n cycle${n == 1 ? '' : 's'}';
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final outcome = widget.prediction.value;
+    final expandable =
+        outcome is CyclePrediction || outcome is PopulationEstimate;
     return FlowSafeSectionCard(
       tone: FlowSafeSectionTone.prediction,
-      onTap: () => setState(() => _expanded = !_expanded),
+      onTap: expandable ? () => setState(() => _expanded = !_expanded) : null,
       child: AnimatedSwitcher(
         duration: Motion.base,
         switchInCurve: Motion.gentle,
         child: widget.prediction.when(
-          loading: () => Row(
-            key: const ValueKey('loading'),
-            children: [
-              Container(
-                padding: const EdgeInsets.all(Insets.sm),
-                decoration: const BoxDecoration(
-                  color: FlowSafeColors.predictionIconBg,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.auto_awesome_rounded,
-                  color: FlowSafeColors.sage,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: Insets.md),
-              Text(
-                'Calculating prediction…',
-                style: theme.textTheme.titleMedium,
-              ),
-            ],
+          loading: () => const _PredictionBody(
+            key: ValueKey('loading'),
+            title: 'Looking at your history…',
           ),
-          error: (_, _) => Text(
-            'Prediction unavailable',
-            key: const ValueKey('error'),
-            style: theme.textTheme.titleMedium,
+          error: (_, _) => const _PredictionBody(
+            key: ValueKey('error'),
+            title: 'Estimate unavailable',
+            body:
+                'FlowSafe couldn\'t load the estimate. Try reopening the app.',
           ),
-          data: (p) => Column(
-            key: ValueKey('data-$_expanded'),
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(Insets.sm),
-                    decoration: const BoxDecoration(
-                      color: FlowSafeColors.predictionIconBg,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.auto_awesome_rounded,
-                      color: FlowSafeColors.sage,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: Insets.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Up next: ${_windowText(p)}',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: FlowSafeColors.textOnPrediction,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Text(
-                          '${p.confidence.label} confidence · on-device',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                  AnimatedRotation(
-                    duration: Motion.fast,
-                    turns: _expanded ? 0.5 : 0,
-                    child: Icon(
-                      Icons.expand_more_rounded,
-                      color: FlowSafeColors.sage,
-                    ),
-                  ),
-                ],
-              ),
-              AnimatedSize(
-                duration: Motion.base,
-                curve: Motion.gentle,
-                child: !_expanded
-                    ? const SizedBox.shrink()
-                    : Padding(
-                        padding: const EdgeInsets.only(top: Insets.md),
-                        child: Text(
-                          p.explanation,
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                      ),
-              ),
-            ],
-          ),
+          data: (outcome) => switch (outcome) {
+            NoPeriodsLogged() => const _PredictionBody(
+              key: ValueKey('none'),
+              title: 'No estimate yet',
+              body:
+                  'Log your period when it starts, and FlowSafe will give a '
+                  'first rough estimate.',
+            ),
+            PopulationEstimate() => _populationEstimate(outcome),
+            CyclePrediction() => _estimate(context, outcome),
+          },
         ),
       ),
+    );
+  }
+
+  static String _notCounted(bool notCounted) => notCounted
+      ? 'Bleeding logged less than 10 days after that start isn\'t counted '
+            'as a new period, because FlowSafe can\'t tell it apart from a '
+            'gap in logging, so this estimate is very rough. '
+      : '';
+
+  Widget _populationEstimate(PopulationEstimate p) {
+    final window = _windowText(p.windowStart, p.windowEnd);
+    final title = switch (p.timing) {
+      PredictionTiming.upcoming => 'Next period roughly $window',
+      PredictionTiming.withinWindow => 'Your period could start soon',
+      PredictionTiming.pastWindow => 'No new period logged yet',
+    };
+    final lead = switch (p.timing) {
+      PredictionTiming.upcoming => null,
+      PredictionTiming.withinWindow => 'Rough window: $window.',
+      PredictionTiming.pastWindow =>
+        'The rough window ($window) has passed. It was based on typical '
+            'cycles, not yours, so it may simply not fit you.',
+    };
+    final detail =
+        'This first estimate isn\'t based on your cycles yet. It uses '
+        'FlowSafe\'s built-in model of typical cycles from published '
+        'research (about ${p.typicalCycleDays.round()} days on average), '
+        'counted from your last period on '
+        '${DateFormat('MMMM d').format(p.lastPeriodStart)}. The window is '
+        'wide because cycles differ a lot between people. From your next '
+        'period on, your own cycles count for more with each one, and after '
+        'three cycles estimates use only your own pattern. '
+        '${_notCounted(p.recentStartNotCounted)}'
+        'Calculated on this device only.';
+    return _PredictionBody(
+      key: ValueKey('population-$_expanded-${p.timing}'),
+      title: title,
+      subtitle: 'Rough estimate · based on typical cycles, not yours yet',
+      body: lead,
+      detail: _expanded ? detail : null,
+      expanded: _expanded,
+      expandable: true,
+    );
+  }
+
+  Widget _estimate(BuildContext context, CyclePrediction p) {
+    final window = _windowText(p.windowStart, p.windowEnd);
+    final title = switch (p.timing) {
+      PredictionTiming.upcoming => 'Next period estimated $window',
+      PredictionTiming.withinWindow => 'Your period could start any day',
+      PredictionTiming.pastWindow => 'No new period logged yet',
+    };
+    final wide = p.halfWidthDays < 10
+        ? null
+        : p.cyclesUsed < 3
+        ? 'With so few cycles logged, this window is very wide.'
+        : 'Your cycles have varied a lot, so this window is very wide.';
+    final lead = switch (p.timing) {
+      PredictionTiming.upcoming => wide,
+      PredictionTiming.withinWindow =>
+        'Estimated window: $window.${wide == null ? '' : ' $wide'}',
+      PredictionTiming.pastWindow =>
+        'The estimated window ($window) has passed. FlowSafe can\'t tell '
+            'why your period hasn\'t been logged. If it has started, you can '
+            'log it on Today or the Calendar.',
+    };
+    final typical = p.typicalCycleDays.round();
+    final reason =
+        p.halfWidthDays == PredictionService.minHalfWidthFor(p.cyclesUsed)
+        ? 'there are only ${_cycles(p.cyclesUsed)} to learn from so far'
+        : p.leansOnPopulationModel
+        ? 'it is widened so it reaches ${p.cyclesUsed == 1 ? 'your one cycle' : 'your middle value'} of $typical days'
+        : 'most of your recent cycles were within ${p.halfWidthDays} days '
+              'of your typical length';
+    final centre = p.leansOnPopulationModel
+        ? 'With so few cycles, the window is centred about '
+              '${p.centreCycleDays} days after your last period: between '
+              '${p.cyclesUsed == 1 ? 'your one cycle' : 'your middle value'} '
+              'and the typical length from published '
+              'research (about ${PopulationCycleModel.v1.meanCycleDays.round()} '
+              'days), weighted towards yours. '
+        : '';
+    final detail =
+        '${switch (p.cyclesUsed) {
+          1 => 'Your one logged cycle was $typical days. ',
+          2 => 'The middle of your two cycle lengths is $typical days (neither cycle need have been that long). ',
+          _ => 'Your typical cycle is about $typical days (the middle value of your last ${_cycles(p.cyclesUsed)}). ',
+        }}'
+        '$centre'
+        'The window reaches up to ${p.halfWidthDays} days either side because '
+        '$reason. '
+        '${p.cyclesOutsideWindow > 0 ? '${p.cyclesOutsideWindow} of those cycles fell outside this range, which can happen after a missed log. ' : ''}'
+        '${_notCounted(p.recentStartNotCounted)}'
+        'The label is a rough guide based on how many cycles there are and '
+        'how much they vary, not a measured accuracy. '
+        'Calculated on this device only.';
+
+    return _PredictionBody(
+      key: ValueKey('estimate-$_expanded-${p.timing}'),
+      title: title,
+      subtitle:
+          '${p.confidence.label} estimate · based on ${_cycles(p.cyclesUsed)}',
+      body: lead,
+      detail: _expanded ? detail : null,
+      expanded: _expanded,
+      expandable: true,
+    );
+  }
+}
+
+class _PredictionBody extends StatelessWidget {
+  const _PredictionBody({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.body,
+    this.detail,
+    this.expandable = false,
+    this.expanded = false,
+  });
+
+  final String title;
+  final String? subtitle;
+  final String? body;
+  final String? detail;
+  final bool expandable;
+  final bool expanded;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(Insets.sm),
+              decoration: const BoxDecoration(
+                color: FlowSafeColors.predictionIconBg,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.water_drop_outlined,
+                color: FlowSafeColors.sage,
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: Insets.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: FlowSafeColors.textOnPrediction,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (subtitle != null)
+                    Text(subtitle!, style: theme.textTheme.bodySmall),
+                ],
+              ),
+            ),
+            if (expandable)
+              Semantics(
+                label: expanded ? 'Hide details' : 'Show details',
+                child: AnimatedRotation(
+                  duration: Motion.fast,
+                  turns: expanded ? 0.5 : 0,
+                  child: Icon(
+                    Icons.expand_more_rounded,
+                    color: FlowSafeColors.sage,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        if (body != null)
+          Padding(
+            padding: const EdgeInsets.only(top: Insets.md),
+            child: Text(body!, style: theme.textTheme.bodyMedium),
+          ),
+        AnimatedSize(
+          duration: Motion.base,
+          curve: Motion.gentle,
+          child: detail == null
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.only(top: Insets.md),
+                  child: Text(detail!, style: theme.textTheme.bodyMedium),
+                ),
+        ),
+      ],
     );
   }
 }

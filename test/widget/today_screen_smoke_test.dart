@@ -43,6 +43,15 @@ void main() {
     expect(find.text('Today'), findsOneWidget);
     expect(find.text('How is your flow today?'), findsOneWidget);
 
+    // With no history there is no invented date, only an honest empty state.
+    await tester.scrollUntilVisible(
+      find.text('No estimate yet'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('No estimate yet'), findsOneWidget);
+    expect(find.textContaining('Next period'), findsNothing);
+
     final lightTile = find.text('Light').first;
     await tester.ensureVisible(lightTile);
     await tester.pumpAndSettle();

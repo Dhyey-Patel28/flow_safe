@@ -19,38 +19,22 @@ void main() {
 
   test('reads default settings when nothing has been stored', () async {
     final settings = await repo.read();
-    expect(settings.appLockEnabled, isFalse);
     expect(settings.onboardingCompleted, isFalse);
-    expect(settings.simpleModeEnabled, isTrue);
     expect(settings.notificationPrivacyMode, NotificationPrivacyMode.private);
   });
 
-  test('round-trips onboardingCompleted across an update', () async {
+  test('round-trips every field in one update', () async {
     final initial = await repo.read();
-    expect(initial.onboardingCompleted, isFalse);
-
-    await repo.update(initial.copyWith(onboardingCompleted: true));
-
-    final after = await repo.read();
-    expect(after.onboardingCompleted, isTrue);
-  });
-
-  test('round-trips multiple toggles in one update', () async {
-    final initial = await repo.read();
-    final next = initial.copyWith(
-      appLockEnabled: true,
-      privateSessionModeEnabled: true,
-      localBackupEnabled: true,
-      onboardingCompleted: true,
+    await repo.update(
+      initial.copyWith(
+        onboardingCompleted: true,
+        notificationPrivacyMode: NotificationPrivacyMode.helpful,
+      ),
     );
 
-    await repo.update(next);
     final read = await repo.read();
-
-    expect(read.appLockEnabled, isTrue);
-    expect(read.privateSessionModeEnabled, isTrue);
-    expect(read.localBackupEnabled, isTrue);
     expect(read.onboardingCompleted, isTrue);
+    expect(read.notificationPrivacyMode, NotificationPrivacyMode.helpful);
   });
 
   test('watch emits the current value and any subsequent updates', () async {
@@ -58,9 +42,7 @@ void main() {
     final sub = repo.watch().listen(emissions.add);
 
     await Future<void>.delayed(const Duration(milliseconds: 30));
-    await repo.update(
-      const AppSettings(onboardingCompleted: true, appLockEnabled: true),
-    );
+    await repo.update(const AppSettings(onboardingCompleted: true));
     await Future<void>.delayed(const Duration(milliseconds: 30));
 
     await sub.cancel();
@@ -68,6 +50,5 @@ void main() {
     expect(emissions, isNotEmpty);
     expect(emissions.first.onboardingCompleted, isFalse);
     expect(emissions.last.onboardingCompleted, isTrue);
-    expect(emissions.last.appLockEnabled, isTrue);
   });
 }

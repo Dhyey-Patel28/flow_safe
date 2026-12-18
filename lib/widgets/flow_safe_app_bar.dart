@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../app/flow_safe_colors.dart';
 import '../app/flow_safe_tokens.dart';
 
 /// Standard FlowSafe top bar. Use this on every screen instead of a raw
-/// [AppBar] so chrome (status bar style, sage tinting, lock action) stays
+/// [AppBar] so chrome (status bar style, sage tinting) stays
 /// consistent.
 ///
 /// For the five primary tabs prefer [FlowSafeSliverAppBar.large], which
@@ -16,7 +15,6 @@ class FlowSafeAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.title,
     this.leading,
     this.actions,
-    this.showLockShortcut = true,
     this.centerTitle = false,
   });
 
@@ -24,9 +22,6 @@ class FlowSafeAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Widget? leading;
   final List<Widget>? actions;
 
-  /// Adds a default lock action that pushes `/app-lock`. Disable on screens
-  /// that already provide their own actions related to security.
-  final bool showLockShortcut;
   final bool centerTitle;
 
   @override
@@ -34,21 +29,12 @@ class FlowSafeAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final defaultActions = <Widget>[
-      if (showLockShortcut)
-        IconButton(
-          tooltip: 'Privacy & app lock',
-          onPressed: () => context.push('/app-lock'),
-          icon: const Icon(Icons.lock_outline_rounded),
-        ),
-    ];
-
     return AppBar(
       titleSpacing: leading == null ? Insets.lg : 0,
       title: Text(title),
       centerTitle: centerTitle,
       leading: leading,
-      actions: [...?actions, ...defaultActions],
+      actions: actions,
     );
   }
 }
@@ -63,27 +49,16 @@ class FlowSafeSliverAppBar extends StatelessWidget {
     this.subtitle,
     this.leading,
     this.actions,
-    this.showLockShortcut = true,
   });
 
   final String title;
   final String? subtitle;
   final Widget? leading;
   final List<Widget>? actions;
-  final bool showLockShortcut;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final defaultActions = <Widget>[
-      if (showLockShortcut)
-        IconButton(
-          tooltip: 'Privacy & app lock',
-          onPressed: () => context.push('/app-lock'),
-          icon: const Icon(Icons.lock_outline_rounded),
-        ),
-    ];
-
     final hasSubtitle = subtitle != null && subtitle!.isNotEmpty;
 
     return SliverAppBar(
@@ -99,7 +74,7 @@ class FlowSafeSliverAppBar extends StatelessWidget {
       expandedHeight: hasSubtitle ? 132 : 116,
       collapsedHeight: kToolbarHeight,
       toolbarHeight: kToolbarHeight,
-      actions: [...?actions, ...defaultActions],
+      actions: actions,
       flexibleSpace: FlexibleSpaceBar(
         titlePadding: const EdgeInsetsDirectional.fromSTEB(
           Insets.xl,

@@ -7,6 +7,7 @@ import '../../../app/flow_safe_colors.dart';
 import '../../../app/flow_safe_tokens.dart';
 import '../../../app/providers.dart';
 import '../../../data/local_db/date_utils_local.dart';
+import '../../../data/models/cycle_day_log.dart';
 import '../../../data/models/flow_level.dart';
 import '../../../widgets/flow_safe_app_bar.dart';
 import '../../../widgets/flow_safe_day_sheet.dart';
@@ -51,8 +52,21 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     });
   }
 
+  /// Future days can't be logged or edited. An imported entry dated in
+  /// the future stays visible but locked (and is ignored by estimates).
+  bool _refuseFuture(DateTime day) {
+    if (!day.isAfter(DateUtilsLocal.dateOnly(DateTime.now()))) return false;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('Future days can\'t be logged yet.')),
+      );
+    return true;
+  }
+
   Future<void> _onDayTapped(int day) async {
     final tapped = DateTime(_visibleMonth.year, _visibleMonth.month, day);
+    if (_refuseFuture(tapped)) return;
     setState(() => _selectedDate = tapped);
     HapticFeedback.selectionClick();
     await FlowSafeDaySheet.show(context, date: tapped);
@@ -72,10 +86,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
     final monthLogsAsync = ref.watch(cycleLogsForMonthProvider(_visibleMonth));
     final markersByDay = monthLogsAsync.maybeWhen(
-      data: (logs) => <int, FlowLevel>{
-        for (final log in logs) log.date.day: log.flowLevel,
+      data: (logs) => <int, CycleDayLog>{
+        for (final log in logs)
+          if (hasLoggedContent(log)) log.date.day: log,
       },
-      orElse: () => const <int, FlowLevel>{},
+      orElse: () => const <int, CycleDayLog>{},
     );
 
     final recentAsync = ref.watch(recentCycleLogsProvider(5));
@@ -187,6 +202,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                               hasNote: (log.note ?? '').isNotEmpty,
                               hasPain: log.painLevel != null,
                               onTap: () async {
+                                if (_refuseFuture(log.date)) return;
                                 setState(() {
                                   _visibleMonth = DateTime(
                                     log.date.year,
@@ -253,7 +269,7 @@ class _MonthGrid extends StatelessWidget {
   final int daysInMonth;
   final DateTime visibleMonth;
   final DateTime? selectedDate;
-  final Map<int, FlowLevel> markersByDay;
+  final Map<int, CycleDayLog> markersByDay;
   final ValueChanged<int> onDayTapped;
 
   bool _isToday(int day) {
@@ -274,6 +290,7 @@ class _MonthGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return GridView.builder(
+      padding: EdgeInsets.zero,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: firstWeekday + daysInMonth,
@@ -286,10 +303,15 @@ class _MonthGrid extends StatelessWidget {
         final day = index - firstWeekday + 1;
         final isSelected = _isDaySelected(day);
         final isToday = _isToday(day);
-        final level = markersByDay[day];
+        final log = markersByDay[day];
+        final level = log?.flowLevel;
+        // Filled dot: flow or spotting. Hollow ring: logged "No flow".
+        // Short bar: pain or a note without flow. Nothing: not logged.
         final markerColor = (level == null || level == FlowLevel.none)
             ? null
             : level.markerDot;
+        final loggedNoFlow = level == FlowLevel.none;
+        final loggedOther = log != null && level == null;
 
         final fmtted = DateFormat(
           'MMMM d',
@@ -298,7 +320,7 @@ class _MonthGrid extends StatelessWidget {
         return Semantics(
           button: true,
           selected: isSelected,
-          label: 'Open log for $fmtted',
+          label: calendarDayLabel(fmtted, log),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
@@ -350,16 +372,30 @@ class _MonthGrid extends StatelessWidget {
                     const SizedBox(height: 2),
                     SizedBox(
                       height: 6,
-                      child: markerColor == null
-                          ? null
-                          : Container(
+                      child: markerColor != null
+                          ? Container(
                               width: 6,
                               height: 6,
                               decoration: BoxDecoration(
                                 color: markerColor,
                                 shape: BoxShape.circle,
                               ),
-                            ),
+                            )
+                          : loggedNoFlow
+                          ? Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                  width: 1,
+                                ),
+                              ),
+                            )
+                          : loggedOther
+                          ? const _OtherLogMarker()
+                          : null,
                     ),
                   ],
                 ),
@@ -413,6 +449,44 @@ class _FlowLegend extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  width: 1,
+                ),
+              ),
+            ),
+            const SizedBox(width: Insets.xs),
+            Text(
+              'No flow',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const _OtherLogMarker(),
+            const SizedBox(width: Insets.xs),
+            Text(
+              'Pain or note',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
               width: 10,
               height: 10,
               decoration: BoxDecoration(
@@ -448,7 +522,9 @@ class _RecentLogRow extends StatelessWidget {
   });
 
   final DateTime date;
-  final FlowLevel level;
+
+  /// Null when only pain or a note was recorded for the day.
+  final FlowLevel? level;
   final bool hasNote;
   final bool hasPain;
   final VoidCallback onTap;
@@ -456,13 +532,18 @@ class _RecentLogRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final level = this.level;
     final isDarkDrop =
         level == FlowLevel.heavy ||
         level == FlowLevel.veryHeavy ||
         level == FlowLevel.medium;
-    final iconColor = isDarkDrop ? Colors.white : level.flowForeground;
+    final iconColor = level == null
+        ? theme.colorScheme.onSurfaceVariant
+        : isDarkDrop
+        ? Colors.white
+        : level.flowForeground;
     final tags = <String>[
-      level.label,
+      level?.label ?? 'Flow not recorded',
       if (hasPain) 'Pain',
       if (hasNote) 'Note',
     ];
@@ -484,11 +565,15 @@ class _RecentLogRow extends StatelessWidget {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: level.flowBackground,
+                  color:
+                      level?.flowBackground ??
+                      theme.colorScheme.surfaceContainer,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  Icons.water_drop_rounded,
+                  level == null
+                      ? Icons.water_drop_outlined
+                      : Icons.water_drop_rounded,
                   color: iconColor,
                   size: 24,
                 ),
@@ -514,6 +599,42 @@ class _RecentLogRow extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Whether a saved day holds anything the person entered.
+bool hasLoggedContent(CycleDayLog log) =>
+    log.flowLevel != null ||
+    log.painLevel != null ||
+    (log.note?.trim().isNotEmpty ?? false);
+
+/// What a screen reader says for a calendar day. It mentions that a note
+/// exists but never reads it aloud, since others may be listening.
+String calendarDayLabel(String date, CycleDayLog? log) {
+  if (log == null || !hasLoggedContent(log)) return '$date, not logged';
+  final parts = [
+    date,
+    if (log.flowLevel != null) log.flowLevel!.label,
+    if (log.painLevel != null) 'pain ${log.painLevel} of 10',
+    if (log.note?.trim().isNotEmpty ?? false) 'has a note',
+  ];
+  return parts.join(', ');
+}
+
+/// Marks a day with pain or a note but no flow, so it never looks unlogged.
+class _OtherLogMarker extends StatelessWidget {
+  const _OtherLogMarker();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 8,
+      height: 2.5,
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        borderRadius: BorderRadius.circular(Radii.pill),
       ),
     );
   }

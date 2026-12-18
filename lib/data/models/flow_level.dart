@@ -44,12 +44,17 @@ enum FlowLevel {
     }
   }
 
-  static FlowLevel fromValue(String value) {
-    return FlowLevel.values.firstWhere(
-      (level) => level.value == value,
-      orElse: () => FlowLevel.none,
-    );
+  /// Parses a stored value. Unknown or missing values are treated as "not
+  /// recorded" rather than "no flow", so bad data never invents a fact.
+  static FlowLevel? tryFromValue(String? value) {
+    for (final level in FlowLevel.values) {
+      if (level.value == value) return level;
+    }
+    return null;
   }
+
+  /// Light flow or heavier: counts as menstrual bleeding.
+  bool get isBleeding => index >= FlowLevel.light.index;
 }
 
 extension FlowLevelStyle on FlowLevel {

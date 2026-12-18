@@ -1,12 +1,18 @@
 import 'package:drift/drift.dart';
 
-/// One row per logged calendar day. Stored as midnight-local DateTime.
-/// `date` is unique so we always have a single canonical entry per day.
+import '../converters.dart';
+
+/// One row per logged calendar day. `date` is unique so there is a single
+/// canonical entry per day.
+///
+/// A day with no row was not logged; that is different from a row whose
+/// `flow_level` is `none` (the person recorded "no flow"). `flow_level` is
+/// null when only pain or a note was recorded for the day.
 @DataClassName('CycleDayLogRow')
 class CycleDayLogs extends Table {
   TextColumn get id => text()();
-  DateTimeColumn get date => dateTime().unique()();
-  TextColumn get flowLevel => text().named('flow_level')();
+  TextColumn get date => text().map(const CalendarDateConverter()).unique()();
+  TextColumn get flowLevel => text().named('flow_level').nullable()();
   IntColumn get painLevel => integer().named('pain_level').nullable()();
   TextColumn get note => text().nullable()();
   DateTimeColumn get createdAt => dateTime().named('created_at')();

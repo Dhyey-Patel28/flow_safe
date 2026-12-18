@@ -6,14 +6,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.flow_safe"
+    namespace = "io.github.dhyeypatel28.flowsafe"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-        isCoreLibraryDesugaringEnabled = true
     }
 
     kotlinOptions {
@@ -21,8 +20,8 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID.
-        applicationId = "com.example.flow_safe"
+        // Permanent store identity. Never change after the first release.
+        applicationId = "io.github.dhyeypatel28.flowsafe"
 
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
@@ -38,9 +37,6 @@ android {
     }
 }
 
-dependencies {
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
-}
 
 flutter {
     source = "../.."

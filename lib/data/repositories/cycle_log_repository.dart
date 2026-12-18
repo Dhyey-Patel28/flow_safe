@@ -22,6 +22,10 @@ abstract class CycleLogRepository {
 
   Future<void> upsert(CycleDayLog log);
 
+  /// Saves [log] only if its day has no log yet, atomically. Returns
+  /// whether it was saved; an existing log is never changed.
+  Future<bool> insertIfDayIsFree(CycleDayLog log);
+
   Future<void> deleteForDate(DateTime date);
 }
 
@@ -82,7 +86,22 @@ class DriftCycleLogRepository implements CycleLogRepository {
       CycleDayLogsCompanion(
         id: Value(log.id),
         date: Value(dateOnly),
-        flowLevel: Value(log.flowLevel.value),
+        flowLevel: Value(log.flowLevel?.value),
+        painLevel: Value(log.painLevel),
+        note: Value(log.note),
+        createdAt: Value(log.createdAt),
+        updatedAt: Value(log.updatedAt),
+      ),
+    );
+  }
+
+  @override
+  Future<bool> insertIfDayIsFree(CycleDayLog log) {
+    return _db.cycleLogDao.insertIfDayIsFree(
+      CycleDayLogsCompanion(
+        id: Value(log.id),
+        date: Value(DateUtilsLocal.dateOnly(log.date)),
+        flowLevel: Value(log.flowLevel?.value),
         painLevel: Value(log.painLevel),
         note: Value(log.note),
         createdAt: Value(log.createdAt),
@@ -103,7 +122,7 @@ class DriftCycleLogRepository implements CycleLogRepository {
     return CycleDayLog(
       id: row.id,
       date: row.date,
-      flowLevel: FlowLevel.fromValue(row.flowLevel),
+      flowLevel: FlowLevel.tryFromValue(row.flowLevel),
       painLevel: row.painLevel,
       note: row.note,
       createdAt: row.createdAt,

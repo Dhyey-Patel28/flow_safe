@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'flow_safe_colors.dart';
 import 'flow_safe_tokens.dart';
 
 class PrivateCycleTheme {
+  /// Bundled under assets/fonts (SIL OFL). Never fetched at runtime.
+  static const fontFamily = 'DM Sans';
+
+  static TextTheme _withAppFont(TextTheme base) =>
+      base.apply(fontFamily: fontFamily);
+
   static ThemeData light() {
     const burgundyError = Color(0xFF8E4D5B);
     final baseScheme = ColorScheme.fromSeed(
@@ -120,7 +125,7 @@ class PrivateCycleTheme {
     required Color snackFg,
   }) {
     final base = isDark ? ThemeData.dark() : ThemeData.light();
-    final textTheme = GoogleFonts.dmSansTextTheme(
+    final textTheme = _withAppFont(
       base.textTheme,
     ).apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
 
@@ -159,6 +164,7 @@ class PrivateCycleTheme {
 
     return ThemeData(
       useMaterial3: true,
+      fontFamily: fontFamily,
       colorScheme: scheme,
       scaffoldBackgroundColor: scaffoldBg,
       textTheme: shapedTextTheme,
@@ -170,7 +176,8 @@ class PrivateCycleTheme {
         backgroundColor: scaffoldBg,
         surfaceTintColor: Colors.transparent,
         foregroundColor: scheme.onSurface,
-        titleTextStyle: GoogleFonts.dmSans(
+        titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
           fontSize: 22,
           fontWeight: FontWeight.w700,
           color: scheme.onSurface,
@@ -197,7 +204,8 @@ class PrivateCycleTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(Radii.md),
           ),
-          textStyle: GoogleFonts.dmSans(
+          textStyle: TextStyle(
+            fontFamily: fontFamily,
             fontSize: 15,
             fontWeight: FontWeight.w600,
           ),
@@ -211,7 +219,8 @@ class PrivateCycleTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(Radii.md),
           ),
-          textStyle: GoogleFonts.dmSans(
+          textStyle: TextStyle(
+            fontFamily: fontFamily,
             fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
@@ -220,7 +229,8 @@ class PrivateCycleTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: sage,
-          textStyle: GoogleFonts.dmSans(
+          textStyle: TextStyle(
+            fontFamily: fontFamily,
             fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
@@ -236,7 +246,8 @@ class PrivateCycleTheme {
         backgroundColor: mutedSurface,
         selectedColor: sage.withValues(alpha: 0.15),
         side: BorderSide(color: borderSubtle),
-        labelStyle: GoogleFonts.dmSans(
+        labelStyle: TextStyle(
+          fontFamily: fontFamily,
           fontSize: 13,
           fontWeight: FontWeight.w600,
           color: scheme.onSurface,
@@ -262,12 +273,14 @@ class PrivateCycleTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.lg),
         ),
-        titleTextStyle: GoogleFonts.dmSans(
+        titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
           fontSize: 18,
           fontWeight: FontWeight.w700,
           color: scheme.onSurface,
         ),
-        contentTextStyle: GoogleFonts.dmSans(
+        contentTextStyle: TextStyle(
+          fontFamily: fontFamily,
           fontSize: 14,
           height: 1.4,
           color: onSurfaceVariant,
@@ -298,7 +311,8 @@ class PrivateCycleTheme {
         thumbColor: sage,
         overlayColor: sage.withValues(alpha: 0.12),
         valueIndicatorColor: sage,
-        valueIndicatorTextStyle: GoogleFonts.dmSans(
+        valueIndicatorTextStyle: TextStyle(
+          fontFamily: fontFamily,
           color: scheme.onPrimary,
           fontWeight: FontWeight.w600,
         ),
@@ -318,12 +332,14 @@ class PrivateCycleTheme {
       listTileTheme: ListTileThemeData(
         iconColor: sage,
         textColor: scheme.onSurface,
-        titleTextStyle: GoogleFonts.dmSans(
+        titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
           fontSize: 15,
           fontWeight: FontWeight.w600,
           color: scheme.onSurface,
         ),
-        subtitleTextStyle: GoogleFonts.dmSans(
+        subtitleTextStyle: TextStyle(
+          fontFamily: fontFamily,
           fontSize: 13,
           color: onSurfaceVariant,
         ),
@@ -359,11 +375,12 @@ class PrivateCycleTheme {
           horizontal: Insets.lg,
           vertical: Insets.md,
         ),
-        hintStyle: GoogleFonts.dmSans(color: onSurfaceVariant),
+        hintStyle: TextStyle(fontFamily: fontFamily, color: onSurfaceVariant),
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: snackBg,
-        contentTextStyle: GoogleFonts.dmSans(
+        contentTextStyle: TextStyle(
+          fontFamily: fontFamily,
           color: snackFg,
           fontWeight: FontWeight.w500,
           fontSize: 15,
@@ -381,7 +398,8 @@ class PrivateCycleTheme {
         indicatorColor: navIndicator,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
-          return GoogleFonts.dmSans(
+          return TextStyle(
+            fontFamily: fontFamily,
             fontSize: 12,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
             color: selected ? sage : onSurfaceVariant,

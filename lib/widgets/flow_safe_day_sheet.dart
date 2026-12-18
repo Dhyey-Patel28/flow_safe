@@ -71,18 +71,30 @@ class _FlowSafeDaySheetState extends ConsumerState<FlowSafeDaySheet> {
   }
 
   Future<void> _save() async {
-    if (_saving) return;
+    // Saving writes the whole day, so it must start from what is stored.
+    if (_saving || !_hydrated) return;
     setState(() => _saving = true);
     HapticFeedback.lightImpact();
 
     final repo = ref.read(cycleLogRepositoryProvider);
+    final note = _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim();
+
+    // Nothing recorded means the day is not logged. Never store an empty
+    // row, and never turn "not chosen" into an explicit "No flow".
+    if (_flowLevel == null && _painLevel == null && note == null) {
+      if (_initial != null) await repo.deleteForDate(widget.date);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      return;
+    }
+
     final now = DateTime.now();
     final saved = CycleDayLog(
       id: _initial?.id ?? _uuid.v4(),
       date: widget.date,
-      flowLevel: _flowLevel ?? _initial?.flowLevel ?? FlowLevel.none,
+      flowLevel: _flowLevel,
       painLevel: _painLevel,
-      note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
+      note: note,
       createdAt: _initial?.createdAt ?? now,
       updatedAt: now,
     );
@@ -132,15 +144,28 @@ class _FlowSafeDaySheetState extends ConsumerState<FlowSafeDaySheet> {
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
+              if (!_hydrated) ...[
+                const SizedBox(height: Insets.md),
+                Text(
+                  logAsync.hasError
+                      ? 'This day couldn\'t be loaded, so it can\'t be edited '
+                            'right now. Nothing was changed.'
+                      : 'Loading this day…',
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ],
               const SizedBox(height: Insets.xl),
               _SectionHeader(label: 'Flow'),
               const SizedBox(height: Insets.sm),
-              _FlowChips(
-                selected: _flowLevel,
-                onChanged: (l) {
-                  HapticFeedback.selectionClick();
-                  setState(() => _flowLevel = l);
-                },
+              AbsorbPointer(
+                absorbing: !_hydrated,
+                child: _FlowChips(
+                  selected: _flowLevel,
+                  onChanged: (l) {
+                    HapticFeedback.selectionClick();
+                    setState(() => _flowLevel = l);
+                  },
+                ),
               ),
               const SizedBox(height: Insets.xl),
               _SectionHeader(
@@ -156,15 +181,19 @@ class _FlowSafeDaySheetState extends ConsumerState<FlowSafeDaySheet> {
                       ),
               ),
               const SizedBox(height: 2),
-              _PainSlider(
-                value: _painLevel,
-                onChanged: (v) => setState(() => _painLevel = v),
+              AbsorbPointer(
+                absorbing: !_hydrated,
+                child: _PainSlider(
+                  value: _painLevel,
+                  onChanged: (v) => setState(() => _painLevel = v),
+                ),
               ),
               const SizedBox(height: Insets.lg),
               _SectionHeader(label: 'Note'),
               const SizedBox(height: Insets.sm),
               TextField(
                 controller: _noteCtrl,
+                enabled: _hydrated,
                 maxLength: 280,
                 maxLines: 3,
                 minLines: 2,
@@ -175,7 +204,7 @@ class _FlowSafeDaySheetState extends ConsumerState<FlowSafeDaySheet> {
               ),
               const SizedBox(height: Insets.lg),
               FilledButton(
-                onPressed: _saving ? null : _save,
+                onPressed: _saving || !_hydrated ? null : _save,
                 child: _saving
                     ? const SizedBox(
                         height: 20,
@@ -225,7 +254,9 @@ class _FlowChips extends StatelessWidget {
   const _FlowChips({required this.selected, required this.onChanged});
 
   final FlowLevel? selected;
-  final ValueChanged<FlowLevel> onChanged;
+
+  /// Tapping the selected level again clears it (flow not recorded).
+  final ValueChanged<FlowLevel?> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -237,7 +268,7 @@ class _FlowChips extends StatelessWidget {
           _FlowChip(
             level: level,
             isSelected: selected == level,
-            onTap: () => onChanged(level),
+            onTap: () => onChanged(selected == level ? null : level),
           ),
       ],
     );

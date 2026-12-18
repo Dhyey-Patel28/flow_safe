@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import '../../../app/flow_safe_colors.dart';
 import '../../../app/flow_safe_tokens.dart';
 import '../../../app/providers.dart';
+import '../../../app/settings_sync.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../data/local_db/date_utils_local.dart';
 import '../../../data/models/cycle_day_log.dart';
@@ -28,6 +29,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   int _index = 0;
   DateTime? _lastPeriodStart;
+  FlowLevel? _lastPeriodFlow;
   bool _saving = false;
 
   @override
@@ -50,7 +52,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final today = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: today.subtract(const Duration(days: 14)),
+      initialDate: _lastPeriodStart ?? today.subtract(const Duration(days: 14)),
       firstDate: today.subtract(const Duration(days: 365)),
       lastDate: today,
       helpText: 'When did your last period start?',
@@ -60,7 +62,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
   }
 
-  Future<void> _finish() async {
+  void _clearFirstCycle() => setState(() {
+    _lastPeriodStart = null;
+    _lastPeriodFlow = null;
+  });
+
+  Future<void> _finish({bool saveFirstCycle = true}) async {
     if (_saving) return;
     setState(() => _saving = true);
     HapticFeedback.lightImpact();
@@ -68,25 +75,69 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final settingsRepo = ref.read(settingsRepositoryProvider);
     final logsRepo = ref.read(cycleLogRepositoryProvider);
 
-    if (_lastPeriodStart != null) {
-      final now = DateTime.now();
-      await logsRepo.upsert(
-        CycleDayLog(
-          id: _uuid.v4(),
-          date: _lastPeriodStart!,
-          flowLevel: FlowLevel.medium,
-          painLevel: null,
-          note: null,
-          createdAt: now,
-          updatedAt: now,
+    final start = _lastPeriodStart;
+    final flow = _lastPeriodFlow;
+    // Never overwrite a day that already holds data (for example one that
+    // was just restored from a backup).
+    var kept = false;
+    try {
+      if (saveFirstCycle && start != null && flow != null) {
+        final now = DateTime.now();
+        kept = !await logsRepo.insertIfDayIsFree(
+          CycleDayLog(
+            id: _uuid.v4(),
+            date: start,
+            flowLevel: flow,
+            painLevel: null,
+            note: null,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+      }
+
+      final current = await settingsRepo.read();
+      await settingsRepo.update(current.copyWith(onboardingCompleted: true));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'FlowSafe couldn\'t finish setting up. Please try again.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    // The router decides from appSettingsProvider. Navigating before that
+    // reports the change would send this screen straight back to onboarding,
+    // so wait for it (briefly). Everything is already saved by now.
+    final settled = await waitForSettingsToSettle(ref);
+    if (!mounted) return;
+    if (!settled) {
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Your setup was saved, but this screen is slow to refresh. '
+            'Close and reopen FlowSafe to continue.',
+          ),
+        ),
+      );
+      return;
+    }
+    if (kept) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'You already had a log for ${DateFormat.MMMd().format(start!)}, '
+            'so it was kept as it was.',
+          ),
         ),
       );
     }
-
-    final current = await settingsRepo.read();
-    await settingsRepo.update(current.copyWith(onboardingCompleted: true));
-
-    if (!mounted) return;
     context.go('/today');
   }
 
@@ -98,8 +149,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _PrivacyPage(onContinue: () => _go(2)),
       _FirstCyclePage(
         selected: _lastPeriodStart,
+        flow: _lastPeriodFlow,
         onPick: _pickFirstCycle,
-        onClear: () => setState(() => _lastPeriodStart = null),
+        onFlow: (f) {
+          HapticFeedback.selectionClick();
+          setState(() => _lastPeriodFlow = f);
+        },
+        onSkip: () {
+          _clearFirstCycle();
+          _go(3);
+        },
         onContinue: () => _go(3),
       ),
       _ReadyPage(saving: _saving, onStart: _finish),
@@ -125,8 +184,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     Expanded(
                       child: _ProgressDots(count: pages.length, index: _index),
                     ),
+                    // Skipping the whole introduction saves nothing.
                     if (_index < pages.length - 1)
-                      TextButton(onPressed: _finish, child: const Text('Skip')),
+                      TextButton(
+                        onPressed: () => _finish(saveFirstCycle: false),
+                        child: const Text('Skip'),
+                      ),
                   ],
                 ),
               ),
@@ -259,6 +322,13 @@ class _WelcomePage extends StatelessWidget {
         onPressed: onContinue,
         child: const Text('Get started'),
       ),
+      // People who deleted their data or moved to a new phone can bring
+      // their history back before setting anything up.
+      secondary: TextButton.icon(
+        onPressed: () => context.push('/import?from=welcome'),
+        icon: const Icon(Icons.settings_backup_restore_rounded),
+        label: const Text('Restore from a backup'),
+      ),
     );
   }
 }
@@ -313,34 +383,48 @@ class _PrivacyPage extends StatelessWidget {
 class _FirstCyclePage extends StatelessWidget {
   const _FirstCyclePage({
     required this.selected,
+    required this.flow,
     required this.onPick,
-    required this.onClear,
+    required this.onFlow,
+    required this.onSkip,
     required this.onContinue,
   });
 
   final DateTime? selected;
+  final FlowLevel? flow;
   final VoidCallback onPick;
-  final VoidCallback onClear;
+  final ValueChanged<FlowLevel> onFlow;
+  final VoidCallback onSkip;
   final VoidCallback onContinue;
+
+  static const _choices = [
+    FlowLevel.light,
+    FlowLevel.medium,
+    FlowLevel.heavy,
+    FlowLevel.veryHeavy,
+  ];
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final fmt = DateFormat('MMMM d, y');
+    final ready = selected != null && flow != null;
 
     return _OnboardPage(
       illustration: FlowSafeIllustration.calendar,
       headline: 'When was your last period?',
       body:
-          'Helping us with even one cycle start unlocks better predictions. '
-          'You can skip this and add days later from the Calendar.',
+          'Adding your last period start gives FlowSafe a starting point. '
+          'It stays on this device. You can skip this and add days later '
+          'from the Calendar.',
       secondary: TextButton(
-        onPressed: onContinue,
+        onPressed: onSkip,
         child: const Text('Skip for now'),
       ),
       primary: FilledButton(
-        onPressed: onContinue,
-        child: Text(selected == null ? 'Continue' : 'Looks right'),
+        // A date without a flow level isn't saved, so don't pretend it is.
+        onPressed: selected == null || ready ? onContinue : null,
+        child: Text(ready ? 'Looks right' : 'Continue'),
       ),
       extraContent: [
         FlowSafeSectionCard(
@@ -355,7 +439,7 @@ class _FirstCyclePage extends StatelessWidget {
                   icon: const Icon(Icons.calendar_today_rounded),
                   label: const Text('Choose a start date'),
                 )
-              else
+              else ...[
                 Row(
                   children: [
                     Icon(
@@ -378,9 +462,39 @@ class _FirstCyclePage extends StatelessWidget {
                         ],
                       ),
                     ),
-                    TextButton(onPressed: onClear, child: const Text('Change')),
+                    TextButton(onPressed: onPick, child: const Text('Change')),
                   ],
                 ),
+                const SizedBox(height: Insets.lg),
+                Text(
+                  'How heavy was it that day?',
+                  style: theme.textTheme.titleSmall,
+                ),
+                const SizedBox(height: Insets.xs),
+                Text(
+                  'Your best guess is fine. You can change it later.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: Insets.md),
+                Wrap(
+                  spacing: Insets.sm,
+                  runSpacing: Insets.sm,
+                  children: [
+                    for (final level in _choices)
+                      ChoiceChip(
+                        label: Text(level.label),
+                        selected: flow == level,
+                        selectedColor: level.flowBackground,
+                        labelStyle: flow == level
+                            ? TextStyle(color: level.flowForeground)
+                            : null,
+                        onSelected: (_) => onFlow(level),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),

@@ -20,15 +20,14 @@ class PrivacyCheckScreen extends StatelessWidget {
       ('No remote push notifications', Icons.notifications_off_outlined),
       ('Works offline', Icons.signal_wifi_off_rounded),
       ('Data stays on your device', Icons.smartphone_rounded),
+      ('Encrypted on this phone', Icons.enhanced_encryption_outlined),
+      ('Backups are password-protected', Icons.shield_outlined),
       ('Export only when you choose', Icons.lock_outline_rounded),
       ('Delete anytime', Icons.delete_outline_rounded),
     ];
 
     return Scaffold(
-      appBar: const FlowSafeAppBar(
-        title: 'Privacy Check',
-        showLockShortcut: false,
-      ),
+      appBar: const FlowSafeAppBar(title: 'Privacy Check'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           Insets.xl,
@@ -40,7 +39,9 @@ class PrivacyCheckScreen extends StatelessWidget {
           Text('Privacy check', style: theme.textTheme.headlineSmall),
           const SizedBox(height: Insets.sm),
           Text(
-            'A clear list of what FlowSafe does and does not do.',
+            'A clear list of what FlowSafe does and does not do. One exception: '
+            'files kept aside by Recovery options are preserved exactly as '
+            'they were, and some may not be encrypted.',
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: Insets.lg),

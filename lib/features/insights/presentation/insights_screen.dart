@@ -6,9 +6,13 @@ import '../../../app/flow_safe_tokens.dart';
 import '../../../app/providers.dart';
 import '../../../core/constants/privacy_constants.dart';
 import '../../../data/models/cycle_prediction.dart';
+import '../../../services/predictions/cycle_notes_service.dart';
+import '../../../services/predictions/population_model.dart';
+import '../../../services/predictions/track_record_service.dart';
 import '../../../widgets/flow_safe_app_bar.dart';
 import '../../../widgets/flow_safe_empty_state.dart';
 import '../../../widgets/flow_safe_illustration.dart';
+import '../../../widgets/flow_safe_expandable_card.dart';
 import '../../../widgets/flow_safe_section_card.dart';
 import '../../../widgets/flow_safe_skeleton.dart';
 import 'widgets/cycle_sparkline.dart';
@@ -20,11 +24,12 @@ class InsightsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final statsAsync = ref.watch(cycleStatsProvider);
-    final logsAsync = ref.watch(allCycleLogsProvider);
+    final logsAsync = ref.watch(pastCycleLogsProvider);
     final stats = ref.watch(cycleStatsServiceProvider);
+    final prediction = ref.watch(predictionProvider).value;
 
     final cycleLengths = logsAsync.maybeWhen(
-      data: stats.cycleLengths,
+      data: stats.countedCycleLengths,
       orElse: () => const <int>[],
     );
 
@@ -70,13 +75,24 @@ class InsightsScreen extends ConsumerWidget {
                         headline: 'A few logs unlocks insights',
                         body:
                             'Tap a flow level on Today, or pick a day on the Calendar. '
-                            'After 1–2 cycles, you\'ll see your average cycle length, '
-                            'period duration, and prediction confidence here.',
+                            'After your first period you\'ll get a rough '
+                            'estimate, and after a few cycles you\'ll see your '
+                            'own patterns here.',
                       );
                     }
-                    return _Insights(stats: stats, cycleLengths: cycleLengths);
+                    return _Insights(
+                      stats: stats,
+                      cycleLengths: cycleLengths,
+                      prediction: prediction,
+                    );
                   },
                 ),
+                const _TrackRecordCard(),
+                const _CycleNotesCard(),
+                const SizedBox(height: Insets.md),
+                const _ModelInfoCard(),
+                const SizedBox(height: Insets.md),
+                const _LessReliableCard(),
                 const SizedBox(height: Insets.lg),
                 const _MedicalDisclaimer(),
               ],
@@ -89,14 +105,24 @@ class InsightsScreen extends ConsumerWidget {
 }
 
 class _Insights extends StatelessWidget {
-  const _Insights({required this.stats, required this.cycleLengths});
+  const _Insights({
+    required this.stats,
+    required this.cycleLengths,
+    required this.prediction,
+  });
 
   final CycleStatsSnapshot stats;
   final List<int> cycleLengths;
+  final PredictionOutcome? prediction;
+
+  static String _days(double? v) => v == null ? '—' : '${v.round()}d';
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final typicalCycle = stats.typicalCycleLength;
+    final p = prediction;
+    final confidence = p is CyclePrediction ? p.confidence : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -104,10 +130,10 @@ class _Insights extends StatelessWidget {
           children: [
             Expanded(
               child: _MiniStat(
-                label: 'Avg cycle',
-                value: stats.averageCycleLength == null
-                    ? '—'
-                    : '${stats.averageCycleLength!.toStringAsFixed(1)}d',
+                label: stats.completedCycles == 1
+                    ? 'Your cycle'
+                    : 'Typical cycle',
+                value: _days(typicalCycle),
                 icon: Icons.autorenew_rounded,
                 tone: FlowSafeSectionTone.mint,
               ),
@@ -115,10 +141,8 @@ class _Insights extends StatelessWidget {
             const SizedBox(width: Insets.md),
             Expanded(
               child: _MiniStat(
-                label: 'Avg period',
-                value: stats.averagePeriodDuration == null
-                    ? '—'
-                    : '${stats.averagePeriodDuration!.toStringAsFixed(1)}d',
+                label: 'Typical period',
+                value: _days(stats.typicalPeriodLength),
                 icon: Icons.water_drop_rounded,
                 tone: FlowSafeSectionTone.blue,
               ),
@@ -139,28 +163,45 @@ class _Insights extends StatelessWidget {
           tone: FlowSafeSectionTone.mint,
           icon: Icons.show_chart_rounded,
           title: 'Cycle History',
-          titleTrailing: _ConfidencePill(confidence: stats.confidence),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (stats.averageCycleLength != null)
+              if (typicalCycle != null) ...[
                 RichText(
                   text: TextSpan(
                     style: theme.textTheme.bodyLarge,
                     children: [
-                      const TextSpan(text: 'Your average cycle length is '),
                       TextSpan(
-                        text:
-                            '${stats.averageCycleLength!.toStringAsFixed(1)} days',
+                        text: switch (stats.completedCycles) {
+                          1 => 'Your one cycle so far lasted ',
+                          2 => 'Your two cycles so far lasted ',
+                          _ => 'Your cycles usually last about ',
+                        },
+                      ),
+                      TextSpan(
+                        text: stats.completedCycles == 2
+                            ? '${stats.shortestCycle} and '
+                                  '${stats.longestCycle} days'
+                            : '${typicalCycle.round()} days',
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       const TextSpan(text: '.'),
                     ],
                   ),
-                )
-              else
+                ),
+                if (stats.completedCycles > 2 &&
+                    stats.shortestCycle != stats.longestCycle)
+                  Padding(
+                    padding: const EdgeInsets.only(top: Insets.xs),
+                    child: Text(
+                      'Recently they have ranged from ${stats.shortestCycle} '
+                      'to ${stats.longestCycle} days.',
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+              ] else
                 Text(
-                  'Log at least one more period to compute your average cycle length.',
+                  'Log one more period to see how long your cycles last.',
                   style: theme.textTheme.bodyLarge,
                 ),
               const SizedBox(height: Insets.md),
@@ -175,36 +216,52 @@ class _Insights extends StatelessWidget {
           title: 'Period Duration',
           child: Row(
             children: [
-              PeriodDurationRing(average: stats.averagePeriodDuration),
+              PeriodDurationRing(average: stats.typicalPeriodLength),
               const SizedBox(width: Insets.lg),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      stats.averagePeriodDuration == null
-                          ? 'No period days logged yet.'
-                          : 'Typical periods last 3–7 days. The shaded arc shows that range.',
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  ],
+                child: Text(
+                  stats.typicalPeriodLength == null
+                      ? 'Shown once FlowSafe knows how long a period '
+                            'lasted. Log each bleeding day, or "No flow" on '
+                            'the first day it stops.'
+                      : 'First to last bleeding day you logged. Many periods '
+                            'last 3–7 days (the shaded arc).',
+                  style: theme.textTheme.bodyMedium,
                 ),
               ),
             ],
           ),
         ),
         const SizedBox(height: Insets.md),
-        FlowSafeSectionCard(
-          tone: FlowSafeSectionTone.white,
+        FlowSafeExpandableCard(
           icon: Icons.bar_chart_rounded,
-          title: 'Prediction Confidence',
-          titleTrailing: _ConfidencePill(confidence: stats.confidence),
-          child: Text(
-            stats.completedCycles >= 5
-                ? 'You have plenty of history — predictions should be reliable.'
-                : 'More history improves estimates. (${stats.completedCycles} completed cycle${stats.completedCycles == 1 ? '' : 's'} so far.)',
-            style: theme.textTheme.bodyMedium,
-          ),
+          title: 'How rough the estimate is',
+          titleTrailing: confidence == null
+              ? null
+              : _ConfidencePill(confidence: confidence),
+          summary: Text(switch (p) {
+            CyclePrediction(:final cyclesUsed, :final halfWidthDays) =>
+              'Based on $cyclesUsed cycle${cyclesUsed == 1 ? '' : 's'}, '
+                  'reaching up to $halfWidthDays days either side.',
+            PopulationEstimate(:final halfWidthDays) =>
+              'A rough estimate (±$halfWidthDays days) from FlowSafe\'s '
+                  'built-in model of typical cycles.',
+            _ => 'No estimate yet. Log a period to get a first rough estimate.',
+          }, style: theme.textTheme.bodyMedium),
+          details: Text(switch (p) {
+            CyclePrediction(:final cyclesUsed) =>
+              '${cyclesUsed < 3 ? 'With fewer than three cycles its centre sits between your middle cycle length and the typical length from published research, weighted towards yours, and it is widened so it reaches your middle length. ' : 'Its width comes from how far most of your recent cycles were from your typical length. '}'
+                  'One very different cycle (for example after a missed log) '
+                  'may not widen it, but it keeps the label from reaching '
+                  '"Steadier". The label is a rough guide, not a measured '
+                  'accuracy.',
+            PopulationEstimate() =>
+              'There is only one period start FlowSafe can count so far '
+                  '(bleeding less than 10 days after it isn\'t counted as a '
+                  'new period). From your next period on, your own cycles '
+                  'count more with each one.',
+            _ => 'Tap a flow level on Today to log a period.',
+          }, style: theme.textTheme.bodyMedium),
         ),
       ],
     );
@@ -311,6 +368,182 @@ class _MedicalDisclaimer extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// How FlowSafe's estimates have done on this person's own past cycles.
+/// Hidden until there are enough periods to compare.
+class _TrackRecordCard extends ConsumerWidget {
+  const _TrackRecordCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final record = ref.watch(trackRecordProvider).value;
+    if (record == null ||
+        record.evaluated < TrackRecordService.minEvaluatedToShow) {
+      return const SizedBox.shrink();
+    }
+    final theme = Theme.of(context);
+    final error = record.meanAbsoluteErrorDays!;
+    final rounded = error.round();
+    final errorText = error < 1
+        ? 'less than a day'
+        : '$rounded ${rounded == 1 ? 'day' : 'days'}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Insets.md),
+      child: FlowSafeExpandableCard(
+        icon: Icons.fact_check_outlined,
+        title: 'How estimates fit your past logs',
+        summary: Text(
+          '${record.hits} of the last ${record.evaluated} logged starts fell '
+          'inside the estimated window.',
+          style: theme.textTheme.bodyMedium,
+        ),
+        details: Text(
+          'FlowSafe replayed its estimates for your last ${record.evaluated} '
+          'counted cycles using the dates you have logged. The middle of '
+          'those windows was about $errorText from the logged start, on '
+          'average.\n\n'
+          'This is a look back using your current records, so adding or '
+          'editing past logs can change it. Wider windows are easier to fall '
+          'inside, and past results can\'t promise how the next estimate '
+          'will do.',
+          style: theme.textTheme.bodyMedium,
+        ),
+      ),
+    );
+  }
+}
+
+/// Gentle notes comparing recent cycles with published typical ranges.
+/// Shows nothing until there are enough cycles to see a pattern.
+class _CycleNotesCard extends ConsumerWidget {
+  const _CycleNotesCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notes = ref.watch(cycleNotesProvider).value ?? const <CycleNote>[];
+    if (notes.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: Insets.md),
+      child: FlowSafeSectionCard(
+        tone: FlowSafeSectionTone.lavender,
+        icon: Icons.lightbulb_outline_rounded,
+        title: 'Notes about your cycle',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (i, note) in notes.indexed) ...[
+              if (i > 0) const SizedBox(height: Insets.md),
+              Semantics(
+                container: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      note.title,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: Insets.xs),
+                    Text(note.body, style: theme.textTheme.bodyMedium),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: Insets.md),
+            Text(
+              'Compared with ranges in the FIGO 2018 menstrual guidelines, '
+              'using cycles from the past year. FlowSafe only knows the days '
+              'you logged. These notes are not a diagnosis.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Gentle notes on when an estimate deserves less trust. FlowSafe never
+/// asks about age, diagnoses or contraception, so it can't tell when its
+/// estimates fit poorly; this card is always available.
+class _LessReliableCard extends StatelessWidget {
+  const _LessReliableCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return FlowSafeExpandableCard(
+      icon: Icons.help_outline_rounded,
+      title: 'When estimates may be less reliable',
+      summary: Text(
+        'Periods can be harder to predict in the first years after they '
+        'begin, after pregnancy, around perimenopause and with hormonal '
+        'contraception. Do not use these estimates as contraception.',
+        style: theme.textTheme.bodyMedium,
+      ),
+      details: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Breastfeeding and conditions such as polycystic ovary syndrome '
+            '(PCOS) can also affect timing. FlowSafe can\'t predict when '
+            'periods will return after pregnancy.',
+            style: theme.textTheme.bodyMedium,
+          ),
+          const SizedBox(height: Insets.sm),
+          Text(
+            'FlowSafe only knows what you log, so it cannot tell why your '
+            'pattern has changed. A missed log can make a cycle look longer '
+            'and affect later estimates.',
+            style: theme.textTheme.bodyMedium,
+          ),
+          const SizedBox(height: Insets.sm),
+          Text(
+            'These estimates cannot tell you when you ovulate or whether you '
+            'could become pregnant.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Explains the built-in model in plain words, including what it does not
+/// do with personal data.
+class _ModelInfoCard extends StatelessWidget {
+  const _ModelInfoCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const model = PopulationCycleModel.v1;
+    return FlowSafeExpandableCard(
+      tone: FlowSafeSectionTone.privacy,
+      icon: Icons.memory_rounded,
+      title: 'How estimates work',
+      summary: Text(
+        'A small built-in model of typical cycles. It runs only on this '
+        'phone and saves nothing about you.',
+        style: theme.textTheme.bodyMedium,
+      ),
+      details: Text(
+        'It is based on figures from published studies and starts from an '
+        'average of about ${model.meanCycleDays.round()} days, giving your '
+        'own cycles more weight with each one you log. Its accuracy hasn\'t '
+        'been measured, so treat every window as a rough guide. It never '
+        'connects to the internet.',
+        style: theme.textTheme.bodyMedium,
       ),
     );
   }

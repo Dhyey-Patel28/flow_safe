@@ -47,7 +47,8 @@ class MyDataScreen extends StatelessWidget {
                         iconColor: FlowSafeColors.iconAccentBlue,
                         title: 'Export Data',
                         subtitle:
-                            'Download your logs as CSV or JSON for personal use.',
+                            'Encrypted backup, or a spreadsheet (CSV) or '
+                            'data file (JSON).',
                         onTap: () => context.push('/export'),
                       ),
                       const Divider(height: 1, indent: Insets.huge),
@@ -55,9 +56,9 @@ class MyDataScreen extends StatelessWidget {
                         icon: Icons.upload_rounded,
                         iconBg: FlowSafeColors.lavenderChip,
                         iconColor: FlowSafeColors.iconAccentPurple,
-                        title: 'Import Backup',
+                        title: 'Restore from Backup',
                         subtitle:
-                            'Restore from a backup you previously exported.',
+                            'Bring back data from a .flowsafe backup file.',
                         onTap: () => context.push('/import'),
                       ),
                     ],
@@ -88,13 +89,6 @@ class MyDataScreen extends StatelessWidget {
                         subtitle:
                             'See exactly what the app does and does not do.',
                         onTap: () => context.push('/privacy-check'),
-                      ),
-                      const Divider(height: 1, indent: Insets.huge),
-                      FlowSafeListTile(
-                        icon: Icons.bug_report_outlined,
-                        title: 'Manual Crash Report',
-                        subtitle: 'Review a sanitized report before sharing.',
-                        onTap: () => context.push('/crash-report'),
                       ),
                     ],
                   ),
@@ -176,8 +170,8 @@ class _PrivacyBanner extends StatelessWidget {
                 Text('Privacy First', style: theme.textTheme.titleSmall),
                 const SizedBox(height: 4),
                 Text(
-                  'FlowSafe is offline-first. Your data stays on your '
-                  'device, not on our servers.',
+                  'FlowSafe works fully offline and has no servers. Your '
+                  'data stays on this device.',
                   style: theme.textTheme.bodyMedium,
                 ),
               ],

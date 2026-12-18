@@ -10,11 +10,13 @@ class SymptomDao extends DatabaseAccessor<AppDatabase> with _$SymptomDaoMixin {
   SymptomDao(super.db);
 
   Stream<List<SymptomLogRow>> watchForDate(DateTime date) {
-    return (select(symptomLogs)..where((t) => t.date.equals(date))).watch();
+    return (select(
+      symptomLogs,
+    )..where((t) => t.date.equalsValue(date))).watch();
   }
 
   Future<List<SymptomLogRow>> listForDate(DateTime date) {
-    return (select(symptomLogs)..where((t) => t.date.equals(date))).get();
+    return (select(symptomLogs)..where((t) => t.date.equalsValue(date))).get();
   }
 
   Future<int> add(SymptomLogsCompanion entry) {

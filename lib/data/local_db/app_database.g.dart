@@ -18,16 +18,16 @@ class $CycleDayLogsTable extends CycleDayLogs
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _dateMeta = const VerificationMeta('date');
   @override
-  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
-    'date',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
-  );
+  late final GeneratedColumnWithTypeConverter<DateTime, String> date =
+      GeneratedColumn<String>(
+        'date',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+        defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+      ).withConverter<DateTime>($CycleDayLogsTable.$converterdate);
   static const VerificationMeta _flowLevelMeta = const VerificationMeta(
     'flowLevel',
   );
@@ -35,9 +35,9 @@ class $CycleDayLogsTable extends CycleDayLogs
   late final GeneratedColumn<String> flowLevel = GeneratedColumn<String>(
     'flow_level',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _painLevelMeta = const VerificationMeta(
     'painLevel',
@@ -108,21 +108,11 @@ class $CycleDayLogsTable extends CycleDayLogs
     } else if (isInserting) {
       context.missing(_idMeta);
     }
-    if (data.containsKey('date')) {
-      context.handle(
-        _dateMeta,
-        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_dateMeta);
-    }
     if (data.containsKey('flow_level')) {
       context.handle(
         _flowLevelMeta,
         flowLevel.isAcceptableOrUnknown(data['flow_level']!, _flowLevelMeta),
       );
-    } else if (isInserting) {
-      context.missing(_flowLevelMeta);
     }
     if (data.containsKey('pain_level')) {
       context.handle(
@@ -165,14 +155,16 @@ class $CycleDayLogsTable extends CycleDayLogs
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
-      date: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}date'],
-      )!,
+      date: $CycleDayLogsTable.$converterdate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}date'],
+        )!,
+      ),
       flowLevel: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}flow_level'],
-      )!,
+      ),
       painLevel: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}pain_level'],
@@ -196,12 +188,15 @@ class $CycleDayLogsTable extends CycleDayLogs
   $CycleDayLogsTable createAlias(String alias) {
     return $CycleDayLogsTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<DateTime, String> $converterdate =
+      const CalendarDateConverter();
 }
 
 class CycleDayLogRow extends DataClass implements Insertable<CycleDayLogRow> {
   final String id;
   final DateTime date;
-  final String flowLevel;
+  final String? flowLevel;
   final int? painLevel;
   final String? note;
   final DateTime createdAt;
@@ -209,7 +204,7 @@ class CycleDayLogRow extends DataClass implements Insertable<CycleDayLogRow> {
   const CycleDayLogRow({
     required this.id,
     required this.date,
-    required this.flowLevel,
+    this.flowLevel,
     this.painLevel,
     this.note,
     required this.createdAt,
@@ -219,8 +214,14 @@ class CycleDayLogRow extends DataClass implements Insertable<CycleDayLogRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
-    map['date'] = Variable<DateTime>(date);
-    map['flow_level'] = Variable<String>(flowLevel);
+    {
+      map['date'] = Variable<String>(
+        $CycleDayLogsTable.$converterdate.toSql(date),
+      );
+    }
+    if (!nullToAbsent || flowLevel != null) {
+      map['flow_level'] = Variable<String>(flowLevel);
+    }
     if (!nullToAbsent || painLevel != null) {
       map['pain_level'] = Variable<int>(painLevel);
     }
@@ -236,7 +237,9 @@ class CycleDayLogRow extends DataClass implements Insertable<CycleDayLogRow> {
     return CycleDayLogsCompanion(
       id: Value(id),
       date: Value(date),
-      flowLevel: Value(flowLevel),
+      flowLevel: flowLevel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(flowLevel),
       painLevel: painLevel == null && nullToAbsent
           ? const Value.absent()
           : Value(painLevel),
@@ -254,7 +257,7 @@ class CycleDayLogRow extends DataClass implements Insertable<CycleDayLogRow> {
     return CycleDayLogRow(
       id: serializer.fromJson<String>(json['id']),
       date: serializer.fromJson<DateTime>(json['date']),
-      flowLevel: serializer.fromJson<String>(json['flowLevel']),
+      flowLevel: serializer.fromJson<String?>(json['flowLevel']),
       painLevel: serializer.fromJson<int?>(json['painLevel']),
       note: serializer.fromJson<String?>(json['note']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -267,7 +270,7 @@ class CycleDayLogRow extends DataClass implements Insertable<CycleDayLogRow> {
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'date': serializer.toJson<DateTime>(date),
-      'flowLevel': serializer.toJson<String>(flowLevel),
+      'flowLevel': serializer.toJson<String?>(flowLevel),
       'painLevel': serializer.toJson<int?>(painLevel),
       'note': serializer.toJson<String?>(note),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -278,7 +281,7 @@ class CycleDayLogRow extends DataClass implements Insertable<CycleDayLogRow> {
   CycleDayLogRow copyWith({
     String? id,
     DateTime? date,
-    String? flowLevel,
+    Value<String?> flowLevel = const Value.absent(),
     Value<int?> painLevel = const Value.absent(),
     Value<String?> note = const Value.absent(),
     DateTime? createdAt,
@@ -286,7 +289,7 @@ class CycleDayLogRow extends DataClass implements Insertable<CycleDayLogRow> {
   }) => CycleDayLogRow(
     id: id ?? this.id,
     date: date ?? this.date,
-    flowLevel: flowLevel ?? this.flowLevel,
+    flowLevel: flowLevel.present ? flowLevel.value : this.flowLevel,
     painLevel: painLevel.present ? painLevel.value : this.painLevel,
     note: note.present ? note.value : this.note,
     createdAt: createdAt ?? this.createdAt,
@@ -337,7 +340,7 @@ class CycleDayLogRow extends DataClass implements Insertable<CycleDayLogRow> {
 class CycleDayLogsCompanion extends UpdateCompanion<CycleDayLogRow> {
   final Value<String> id;
   final Value<DateTime> date;
-  final Value<String> flowLevel;
+  final Value<String?> flowLevel;
   final Value<int?> painLevel;
   final Value<String?> note;
   final Value<DateTime> createdAt;
@@ -356,7 +359,7 @@ class CycleDayLogsCompanion extends UpdateCompanion<CycleDayLogRow> {
   CycleDayLogsCompanion.insert({
     required String id,
     required DateTime date,
-    required String flowLevel,
+    this.flowLevel = const Value.absent(),
     this.painLevel = const Value.absent(),
     this.note = const Value.absent(),
     required DateTime createdAt,
@@ -364,12 +367,11 @@ class CycleDayLogsCompanion extends UpdateCompanion<CycleDayLogRow> {
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        date = Value(date),
-       flowLevel = Value(flowLevel),
        createdAt = Value(createdAt),
        updatedAt = Value(updatedAt);
   static Insertable<CycleDayLogRow> custom({
     Expression<String>? id,
-    Expression<DateTime>? date,
+    Expression<String>? date,
     Expression<String>? flowLevel,
     Expression<int>? painLevel,
     Expression<String>? note,
@@ -392,7 +394,7 @@ class CycleDayLogsCompanion extends UpdateCompanion<CycleDayLogRow> {
   CycleDayLogsCompanion copyWith({
     Value<String>? id,
     Value<DateTime>? date,
-    Value<String>? flowLevel,
+    Value<String?>? flowLevel,
     Value<int?>? painLevel,
     Value<String?>? note,
     Value<DateTime>? createdAt,
@@ -418,7 +420,9 @@ class CycleDayLogsCompanion extends UpdateCompanion<CycleDayLogRow> {
       map['id'] = Variable<String>(id.value);
     }
     if (date.present) {
-      map['date'] = Variable<DateTime>(date.value);
+      map['date'] = Variable<String>(
+        $CycleDayLogsTable.$converterdate.toSql(date.value),
+      );
     }
     if (flowLevel.present) {
       map['flow_level'] = Variable<String>(flowLevel.value);
@@ -472,15 +476,15 @@ class $SymptomLogsTable extends SymptomLogs
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _dateMeta = const VerificationMeta('date');
   @override
-  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
-    'date',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumnWithTypeConverter<DateTime, String> date =
+      GeneratedColumn<String>(
+        'date',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($SymptomLogsTable.$converterdate);
   static const VerificationMeta _symptomIdMeta = const VerificationMeta(
     'symptomId',
   );
@@ -531,14 +535,6 @@ class $SymptomLogsTable extends SymptomLogs
     } else if (isInserting) {
       context.missing(_idMeta);
     }
-    if (data.containsKey('date')) {
-      context.handle(
-        _dateMeta,
-        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_dateMeta);
-    }
     if (data.containsKey('symptom_id')) {
       context.handle(
         _symptomIdMeta,
@@ -574,10 +570,12 @@ class $SymptomLogsTable extends SymptomLogs
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
-      date: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}date'],
-      )!,
+      date: $SymptomLogsTable.$converterdate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}date'],
+        )!,
+      ),
       symptomId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}symptom_id'],
@@ -597,6 +595,9 @@ class $SymptomLogsTable extends SymptomLogs
   $SymptomLogsTable createAlias(String alias) {
     return $SymptomLogsTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<DateTime, String> $converterdate =
+      const CalendarDateConverter();
 }
 
 class SymptomLogRow extends DataClass implements Insertable<SymptomLogRow> {
@@ -616,7 +617,11 @@ class SymptomLogRow extends DataClass implements Insertable<SymptomLogRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
-    map['date'] = Variable<DateTime>(date);
+    {
+      map['date'] = Variable<String>(
+        $SymptomLogsTable.$converterdate.toSql(date),
+      );
+    }
     map['symptom_id'] = Variable<String>(symptomId);
     map['severity'] = Variable<int>(severity);
     if (!nullToAbsent || note != null) {
@@ -736,7 +741,7 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLogRow> {
        severity = Value(severity);
   static Insertable<SymptomLogRow> custom({
     Expression<String>? id,
-    Expression<DateTime>? date,
+    Expression<String>? date,
     Expression<String>? symptomId,
     Expression<int>? severity,
     Expression<String>? note,
@@ -777,7 +782,9 @@ class SymptomLogsCompanion extends UpdateCompanion<SymptomLogRow> {
       map['id'] = Variable<String>(id.value);
     }
     if (date.present) {
-      map['date'] = Variable<DateTime>(date.value);
+      map['date'] = Variable<String>(
+        $SymptomLogsTable.$converterdate.toSql(date.value),
+      );
     }
     if (symptomId.present) {
       map['symptom_id'] = Variable<String>(symptomId.value);
@@ -824,80 +831,6 @@ class $SettingsKvTable extends SettingsKv
     requiredDuringInsert: false,
     defaultValue: const Constant(1),
   );
-  static const VerificationMeta _appLockEnabledMeta = const VerificationMeta(
-    'appLockEnabled',
-  );
-  @override
-  late final GeneratedColumn<bool> appLockEnabled = GeneratedColumn<bool>(
-    'app_lock_enabled',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("app_lock_enabled" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
-  static const VerificationMeta _privateSessionModeEnabledMeta =
-      const VerificationMeta('privateSessionModeEnabled');
-  @override
-  late final GeneratedColumn<bool> privateSessionModeEnabled =
-      GeneratedColumn<bool>(
-        'private_session_mode_enabled',
-        aliasedName,
-        false,
-        type: DriftSqlType.bool,
-        requiredDuringInsert: false,
-        defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'CHECK ("private_session_mode_enabled" IN (0, 1))',
-        ),
-        defaultValue: const Constant(false),
-      );
-  static const VerificationMeta _localBackupEnabledMeta =
-      const VerificationMeta('localBackupEnabled');
-  @override
-  late final GeneratedColumn<bool> localBackupEnabled = GeneratedColumn<bool>(
-    'local_backup_enabled',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("local_backup_enabled" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
-  static const VerificationMeta _simpleModeEnabledMeta = const VerificationMeta(
-    'simpleModeEnabled',
-  );
-  @override
-  late final GeneratedColumn<bool> simpleModeEnabled = GeneratedColumn<bool>(
-    'simple_mode_enabled',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("simple_mode_enabled" IN (0, 1))',
-    ),
-    defaultValue: const Constant(true),
-  );
-  static const VerificationMeta _fertilityFeaturesEnabledMeta =
-      const VerificationMeta('fertilityFeaturesEnabled');
-  @override
-  late final GeneratedColumn<bool> fertilityFeaturesEnabled =
-      GeneratedColumn<bool>(
-        'fertility_features_enabled',
-        aliasedName,
-        false,
-        type: DriftSqlType.bool,
-        requiredDuringInsert: false,
-        defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'CHECK ("fertility_features_enabled" IN (0, 1))',
-        ),
-        defaultValue: const Constant(false),
-      );
   static const VerificationMeta _notificationPrivacyModeMeta =
       const VerificationMeta('notificationPrivacyMode');
   @override
@@ -924,16 +857,23 @@ class $SettingsKvTable extends SettingsKv
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _committedRestoreIdMeta =
+      const VerificationMeta('committedRestoreId');
+  @override
+  late final GeneratedColumn<String> committedRestoreId =
+      GeneratedColumn<String>(
+        'committed_restore_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   @override
   List<GeneratedColumn> get $columns => [
     id,
-    appLockEnabled,
-    privateSessionModeEnabled,
-    localBackupEnabled,
-    simpleModeEnabled,
-    fertilityFeaturesEnabled,
     notificationPrivacyMode,
     onboardingCompleted,
+    committedRestoreId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -949,51 +889,6 @@ class $SettingsKvTable extends SettingsKv
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('app_lock_enabled')) {
-      context.handle(
-        _appLockEnabledMeta,
-        appLockEnabled.isAcceptableOrUnknown(
-          data['app_lock_enabled']!,
-          _appLockEnabledMeta,
-        ),
-      );
-    }
-    if (data.containsKey('private_session_mode_enabled')) {
-      context.handle(
-        _privateSessionModeEnabledMeta,
-        privateSessionModeEnabled.isAcceptableOrUnknown(
-          data['private_session_mode_enabled']!,
-          _privateSessionModeEnabledMeta,
-        ),
-      );
-    }
-    if (data.containsKey('local_backup_enabled')) {
-      context.handle(
-        _localBackupEnabledMeta,
-        localBackupEnabled.isAcceptableOrUnknown(
-          data['local_backup_enabled']!,
-          _localBackupEnabledMeta,
-        ),
-      );
-    }
-    if (data.containsKey('simple_mode_enabled')) {
-      context.handle(
-        _simpleModeEnabledMeta,
-        simpleModeEnabled.isAcceptableOrUnknown(
-          data['simple_mode_enabled']!,
-          _simpleModeEnabledMeta,
-        ),
-      );
-    }
-    if (data.containsKey('fertility_features_enabled')) {
-      context.handle(
-        _fertilityFeaturesEnabledMeta,
-        fertilityFeaturesEnabled.isAcceptableOrUnknown(
-          data['fertility_features_enabled']!,
-          _fertilityFeaturesEnabledMeta,
-        ),
-      );
     }
     if (data.containsKey('notification_privacy_mode')) {
       context.handle(
@@ -1013,6 +908,15 @@ class $SettingsKvTable extends SettingsKv
         ),
       );
     }
+    if (data.containsKey('committed_restore_id')) {
+      context.handle(
+        _committedRestoreIdMeta,
+        committedRestoreId.isAcceptableOrUnknown(
+          data['committed_restore_id']!,
+          _committedRestoreIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1026,26 +930,6 @@ class $SettingsKvTable extends SettingsKv
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
-      appLockEnabled: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}app_lock_enabled'],
-      )!,
-      privateSessionModeEnabled: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}private_session_mode_enabled'],
-      )!,
-      localBackupEnabled: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}local_backup_enabled'],
-      )!,
-      simpleModeEnabled: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}simple_mode_enabled'],
-      )!,
-      fertilityFeaturesEnabled: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}fertility_features_enabled'],
-      )!,
       notificationPrivacyMode: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}notification_privacy_mode'],
@@ -1054,6 +938,10 @@ class $SettingsKvTable extends SettingsKv
         DriftSqlType.bool,
         data['${effectivePrefix}onboarding_completed'],
       )!,
+      committedRestoreId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}committed_restore_id'],
+      ),
     );
   }
 
@@ -1065,53 +953,42 @@ class $SettingsKvTable extends SettingsKv
 
 class SettingsKvRow extends DataClass implements Insertable<SettingsKvRow> {
   final int id;
-  final bool appLockEnabled;
-  final bool privateSessionModeEnabled;
-  final bool localBackupEnabled;
-  final bool simpleModeEnabled;
-  final bool fertilityFeaturesEnabled;
   final String notificationPrivacyMode;
   final bool onboardingCompleted;
+
+  /// Id of the last restore whose transaction committed. Written inside the
+  /// restore transaction, so after a crash FlowSafe can tell whether a
+  /// pending undo copy belongs to a restore that really happened. Not a
+  /// setting and never exported.
+  final String? committedRestoreId;
   const SettingsKvRow({
     required this.id,
-    required this.appLockEnabled,
-    required this.privateSessionModeEnabled,
-    required this.localBackupEnabled,
-    required this.simpleModeEnabled,
-    required this.fertilityFeaturesEnabled,
     required this.notificationPrivacyMode,
     required this.onboardingCompleted,
+    this.committedRestoreId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
-    map['app_lock_enabled'] = Variable<bool>(appLockEnabled);
-    map['private_session_mode_enabled'] = Variable<bool>(
-      privateSessionModeEnabled,
-    );
-    map['local_backup_enabled'] = Variable<bool>(localBackupEnabled);
-    map['simple_mode_enabled'] = Variable<bool>(simpleModeEnabled);
-    map['fertility_features_enabled'] = Variable<bool>(
-      fertilityFeaturesEnabled,
-    );
     map['notification_privacy_mode'] = Variable<String>(
       notificationPrivacyMode,
     );
     map['onboarding_completed'] = Variable<bool>(onboardingCompleted);
+    if (!nullToAbsent || committedRestoreId != null) {
+      map['committed_restore_id'] = Variable<String>(committedRestoreId);
+    }
     return map;
   }
 
   SettingsKvCompanion toCompanion(bool nullToAbsent) {
     return SettingsKvCompanion(
       id: Value(id),
-      appLockEnabled: Value(appLockEnabled),
-      privateSessionModeEnabled: Value(privateSessionModeEnabled),
-      localBackupEnabled: Value(localBackupEnabled),
-      simpleModeEnabled: Value(simpleModeEnabled),
-      fertilityFeaturesEnabled: Value(fertilityFeaturesEnabled),
       notificationPrivacyMode: Value(notificationPrivacyMode),
       onboardingCompleted: Value(onboardingCompleted),
+      committedRestoreId: committedRestoreId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(committedRestoreId),
     );
   }
 
@@ -1122,20 +999,14 @@ class SettingsKvRow extends DataClass implements Insertable<SettingsKvRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SettingsKvRow(
       id: serializer.fromJson<int>(json['id']),
-      appLockEnabled: serializer.fromJson<bool>(json['appLockEnabled']),
-      privateSessionModeEnabled: serializer.fromJson<bool>(
-        json['privateSessionModeEnabled'],
-      ),
-      localBackupEnabled: serializer.fromJson<bool>(json['localBackupEnabled']),
-      simpleModeEnabled: serializer.fromJson<bool>(json['simpleModeEnabled']),
-      fertilityFeaturesEnabled: serializer.fromJson<bool>(
-        json['fertilityFeaturesEnabled'],
-      ),
       notificationPrivacyMode: serializer.fromJson<String>(
         json['notificationPrivacyMode'],
       ),
       onboardingCompleted: serializer.fromJson<bool>(
         json['onboardingCompleted'],
+      ),
+      committedRestoreId: serializer.fromJson<String?>(
+        json['committedRestoreId'],
       ),
     );
   }
@@ -1144,68 +1015,40 @@ class SettingsKvRow extends DataClass implements Insertable<SettingsKvRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
-      'appLockEnabled': serializer.toJson<bool>(appLockEnabled),
-      'privateSessionModeEnabled': serializer.toJson<bool>(
-        privateSessionModeEnabled,
-      ),
-      'localBackupEnabled': serializer.toJson<bool>(localBackupEnabled),
-      'simpleModeEnabled': serializer.toJson<bool>(simpleModeEnabled),
-      'fertilityFeaturesEnabled': serializer.toJson<bool>(
-        fertilityFeaturesEnabled,
-      ),
       'notificationPrivacyMode': serializer.toJson<String>(
         notificationPrivacyMode,
       ),
       'onboardingCompleted': serializer.toJson<bool>(onboardingCompleted),
+      'committedRestoreId': serializer.toJson<String?>(committedRestoreId),
     };
   }
 
   SettingsKvRow copyWith({
     int? id,
-    bool? appLockEnabled,
-    bool? privateSessionModeEnabled,
-    bool? localBackupEnabled,
-    bool? simpleModeEnabled,
-    bool? fertilityFeaturesEnabled,
     String? notificationPrivacyMode,
     bool? onboardingCompleted,
+    Value<String?> committedRestoreId = const Value.absent(),
   }) => SettingsKvRow(
     id: id ?? this.id,
-    appLockEnabled: appLockEnabled ?? this.appLockEnabled,
-    privateSessionModeEnabled:
-        privateSessionModeEnabled ?? this.privateSessionModeEnabled,
-    localBackupEnabled: localBackupEnabled ?? this.localBackupEnabled,
-    simpleModeEnabled: simpleModeEnabled ?? this.simpleModeEnabled,
-    fertilityFeaturesEnabled:
-        fertilityFeaturesEnabled ?? this.fertilityFeaturesEnabled,
     notificationPrivacyMode:
         notificationPrivacyMode ?? this.notificationPrivacyMode,
     onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
+    committedRestoreId: committedRestoreId.present
+        ? committedRestoreId.value
+        : this.committedRestoreId,
   );
   SettingsKvRow copyWithCompanion(SettingsKvCompanion data) {
     return SettingsKvRow(
       id: data.id.present ? data.id.value : this.id,
-      appLockEnabled: data.appLockEnabled.present
-          ? data.appLockEnabled.value
-          : this.appLockEnabled,
-      privateSessionModeEnabled: data.privateSessionModeEnabled.present
-          ? data.privateSessionModeEnabled.value
-          : this.privateSessionModeEnabled,
-      localBackupEnabled: data.localBackupEnabled.present
-          ? data.localBackupEnabled.value
-          : this.localBackupEnabled,
-      simpleModeEnabled: data.simpleModeEnabled.present
-          ? data.simpleModeEnabled.value
-          : this.simpleModeEnabled,
-      fertilityFeaturesEnabled: data.fertilityFeaturesEnabled.present
-          ? data.fertilityFeaturesEnabled.value
-          : this.fertilityFeaturesEnabled,
       notificationPrivacyMode: data.notificationPrivacyMode.present
           ? data.notificationPrivacyMode.value
           : this.notificationPrivacyMode,
       onboardingCompleted: data.onboardingCompleted.present
           ? data.onboardingCompleted.value
           : this.onboardingCompleted,
+      committedRestoreId: data.committedRestoreId.present
+          ? data.committedRestoreId.value
+          : this.committedRestoreId,
     );
   }
 
@@ -1213,13 +1056,9 @@ class SettingsKvRow extends DataClass implements Insertable<SettingsKvRow> {
   String toString() {
     return (StringBuffer('SettingsKvRow(')
           ..write('id: $id, ')
-          ..write('appLockEnabled: $appLockEnabled, ')
-          ..write('privateSessionModeEnabled: $privateSessionModeEnabled, ')
-          ..write('localBackupEnabled: $localBackupEnabled, ')
-          ..write('simpleModeEnabled: $simpleModeEnabled, ')
-          ..write('fertilityFeaturesEnabled: $fertilityFeaturesEnabled, ')
           ..write('notificationPrivacyMode: $notificationPrivacyMode, ')
-          ..write('onboardingCompleted: $onboardingCompleted')
+          ..write('onboardingCompleted: $onboardingCompleted, ')
+          ..write('committedRestoreId: $committedRestoreId')
           ..write(')'))
         .toString();
   }
@@ -1227,106 +1066,66 @@ class SettingsKvRow extends DataClass implements Insertable<SettingsKvRow> {
   @override
   int get hashCode => Object.hash(
     id,
-    appLockEnabled,
-    privateSessionModeEnabled,
-    localBackupEnabled,
-    simpleModeEnabled,
-    fertilityFeaturesEnabled,
     notificationPrivacyMode,
     onboardingCompleted,
+    committedRestoreId,
   );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SettingsKvRow &&
           other.id == this.id &&
-          other.appLockEnabled == this.appLockEnabled &&
-          other.privateSessionModeEnabled == this.privateSessionModeEnabled &&
-          other.localBackupEnabled == this.localBackupEnabled &&
-          other.simpleModeEnabled == this.simpleModeEnabled &&
-          other.fertilityFeaturesEnabled == this.fertilityFeaturesEnabled &&
           other.notificationPrivacyMode == this.notificationPrivacyMode &&
-          other.onboardingCompleted == this.onboardingCompleted);
+          other.onboardingCompleted == this.onboardingCompleted &&
+          other.committedRestoreId == this.committedRestoreId);
 }
 
 class SettingsKvCompanion extends UpdateCompanion<SettingsKvRow> {
   final Value<int> id;
-  final Value<bool> appLockEnabled;
-  final Value<bool> privateSessionModeEnabled;
-  final Value<bool> localBackupEnabled;
-  final Value<bool> simpleModeEnabled;
-  final Value<bool> fertilityFeaturesEnabled;
   final Value<String> notificationPrivacyMode;
   final Value<bool> onboardingCompleted;
+  final Value<String?> committedRestoreId;
   const SettingsKvCompanion({
     this.id = const Value.absent(),
-    this.appLockEnabled = const Value.absent(),
-    this.privateSessionModeEnabled = const Value.absent(),
-    this.localBackupEnabled = const Value.absent(),
-    this.simpleModeEnabled = const Value.absent(),
-    this.fertilityFeaturesEnabled = const Value.absent(),
     this.notificationPrivacyMode = const Value.absent(),
     this.onboardingCompleted = const Value.absent(),
+    this.committedRestoreId = const Value.absent(),
   });
   SettingsKvCompanion.insert({
     this.id = const Value.absent(),
-    this.appLockEnabled = const Value.absent(),
-    this.privateSessionModeEnabled = const Value.absent(),
-    this.localBackupEnabled = const Value.absent(),
-    this.simpleModeEnabled = const Value.absent(),
-    this.fertilityFeaturesEnabled = const Value.absent(),
     this.notificationPrivacyMode = const Value.absent(),
     this.onboardingCompleted = const Value.absent(),
+    this.committedRestoreId = const Value.absent(),
   });
   static Insertable<SettingsKvRow> custom({
     Expression<int>? id,
-    Expression<bool>? appLockEnabled,
-    Expression<bool>? privateSessionModeEnabled,
-    Expression<bool>? localBackupEnabled,
-    Expression<bool>? simpleModeEnabled,
-    Expression<bool>? fertilityFeaturesEnabled,
     Expression<String>? notificationPrivacyMode,
     Expression<bool>? onboardingCompleted,
+    Expression<String>? committedRestoreId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (appLockEnabled != null) 'app_lock_enabled': appLockEnabled,
-      if (privateSessionModeEnabled != null)
-        'private_session_mode_enabled': privateSessionModeEnabled,
-      if (localBackupEnabled != null)
-        'local_backup_enabled': localBackupEnabled,
-      if (simpleModeEnabled != null) 'simple_mode_enabled': simpleModeEnabled,
-      if (fertilityFeaturesEnabled != null)
-        'fertility_features_enabled': fertilityFeaturesEnabled,
       if (notificationPrivacyMode != null)
         'notification_privacy_mode': notificationPrivacyMode,
       if (onboardingCompleted != null)
         'onboarding_completed': onboardingCompleted,
+      if (committedRestoreId != null)
+        'committed_restore_id': committedRestoreId,
     });
   }
 
   SettingsKvCompanion copyWith({
     Value<int>? id,
-    Value<bool>? appLockEnabled,
-    Value<bool>? privateSessionModeEnabled,
-    Value<bool>? localBackupEnabled,
-    Value<bool>? simpleModeEnabled,
-    Value<bool>? fertilityFeaturesEnabled,
     Value<String>? notificationPrivacyMode,
     Value<bool>? onboardingCompleted,
+    Value<String?>? committedRestoreId,
   }) {
     return SettingsKvCompanion(
       id: id ?? this.id,
-      appLockEnabled: appLockEnabled ?? this.appLockEnabled,
-      privateSessionModeEnabled:
-          privateSessionModeEnabled ?? this.privateSessionModeEnabled,
-      localBackupEnabled: localBackupEnabled ?? this.localBackupEnabled,
-      simpleModeEnabled: simpleModeEnabled ?? this.simpleModeEnabled,
-      fertilityFeaturesEnabled:
-          fertilityFeaturesEnabled ?? this.fertilityFeaturesEnabled,
       notificationPrivacyMode:
           notificationPrivacyMode ?? this.notificationPrivacyMode,
       onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
+      committedRestoreId: committedRestoreId ?? this.committedRestoreId,
     );
   }
 
@@ -1336,25 +1135,6 @@ class SettingsKvCompanion extends UpdateCompanion<SettingsKvRow> {
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
-    if (appLockEnabled.present) {
-      map['app_lock_enabled'] = Variable<bool>(appLockEnabled.value);
-    }
-    if (privateSessionModeEnabled.present) {
-      map['private_session_mode_enabled'] = Variable<bool>(
-        privateSessionModeEnabled.value,
-      );
-    }
-    if (localBackupEnabled.present) {
-      map['local_backup_enabled'] = Variable<bool>(localBackupEnabled.value);
-    }
-    if (simpleModeEnabled.present) {
-      map['simple_mode_enabled'] = Variable<bool>(simpleModeEnabled.value);
-    }
-    if (fertilityFeaturesEnabled.present) {
-      map['fertility_features_enabled'] = Variable<bool>(
-        fertilityFeaturesEnabled.value,
-      );
-    }
     if (notificationPrivacyMode.present) {
       map['notification_privacy_mode'] = Variable<String>(
         notificationPrivacyMode.value,
@@ -1363,6 +1143,9 @@ class SettingsKvCompanion extends UpdateCompanion<SettingsKvRow> {
     if (onboardingCompleted.present) {
       map['onboarding_completed'] = Variable<bool>(onboardingCompleted.value);
     }
+    if (committedRestoreId.present) {
+      map['committed_restore_id'] = Variable<String>(committedRestoreId.value);
+    }
     return map;
   }
 
@@ -1370,13 +1153,9 @@ class SettingsKvCompanion extends UpdateCompanion<SettingsKvRow> {
   String toString() {
     return (StringBuffer('SettingsKvCompanion(')
           ..write('id: $id, ')
-          ..write('appLockEnabled: $appLockEnabled, ')
-          ..write('privateSessionModeEnabled: $privateSessionModeEnabled, ')
-          ..write('localBackupEnabled: $localBackupEnabled, ')
-          ..write('simpleModeEnabled: $simpleModeEnabled, ')
-          ..write('fertilityFeaturesEnabled: $fertilityFeaturesEnabled, ')
           ..write('notificationPrivacyMode: $notificationPrivacyMode, ')
-          ..write('onboardingCompleted: $onboardingCompleted')
+          ..write('onboardingCompleted: $onboardingCompleted, ')
+          ..write('committedRestoreId: $committedRestoreId')
           ..write(')'))
         .toString();
   }
@@ -1411,7 +1190,7 @@ typedef $$CycleDayLogsTableCreateCompanionBuilder =
     CycleDayLogsCompanion Function({
       required String id,
       required DateTime date,
-      required String flowLevel,
+      Value<String?> flowLevel,
       Value<int?> painLevel,
       Value<String?> note,
       required DateTime createdAt,
@@ -1422,7 +1201,7 @@ typedef $$CycleDayLogsTableUpdateCompanionBuilder =
     CycleDayLogsCompanion Function({
       Value<String> id,
       Value<DateTime> date,
-      Value<String> flowLevel,
+      Value<String?> flowLevel,
       Value<int?> painLevel,
       Value<String?> note,
       Value<DateTime> createdAt,
@@ -1444,10 +1223,11 @@ class $$CycleDayLogsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<DateTime> get date => $composableBuilder(
-    column: $table.date,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<DateTime, DateTime, String> get date =>
+      $composableBuilder(
+        column: $table.date,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<String> get flowLevel => $composableBuilder(
     column: $table.flowLevel,
@@ -1489,7 +1269,7 @@ class $$CycleDayLogsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get date => $composableBuilder(
+  ColumnOrderings<String> get date => $composableBuilder(
     column: $table.date,
     builder: (column) => ColumnOrderings(column),
   );
@@ -1532,7 +1312,7 @@ class $$CycleDayLogsTableAnnotationComposer
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get date =>
+  GeneratedColumnWithTypeConverter<DateTime, String> get date =>
       $composableBuilder(column: $table.date, builder: (column) => column);
 
   GeneratedColumn<String> get flowLevel =>
@@ -1584,7 +1364,7 @@ class $$CycleDayLogsTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 Value<DateTime> date = const Value.absent(),
-                Value<String> flowLevel = const Value.absent(),
+                Value<String?> flowLevel = const Value.absent(),
                 Value<int?> painLevel = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -1604,7 +1384,7 @@ class $$CycleDayLogsTableTableManager
               ({
                 required String id,
                 required DateTime date,
-                required String flowLevel,
+                Value<String?> flowLevel = const Value.absent(),
                 Value<int?> painLevel = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 required DateTime createdAt,
@@ -1678,10 +1458,11 @@ class $$SymptomLogsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<DateTime> get date => $composableBuilder(
-    column: $table.date,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<DateTime, DateTime, String> get date =>
+      $composableBuilder(
+        column: $table.date,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<String> get symptomId => $composableBuilder(
     column: $table.symptomId,
@@ -1713,7 +1494,7 @@ class $$SymptomLogsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get date => $composableBuilder(
+  ColumnOrderings<String> get date => $composableBuilder(
     column: $table.date,
     builder: (column) => ColumnOrderings(column),
   );
@@ -1746,7 +1527,7 @@ class $$SymptomLogsTableAnnotationComposer
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get date =>
+  GeneratedColumnWithTypeConverter<DateTime, String> get date =>
       $composableBuilder(column: $table.date, builder: (column) => column);
 
   GeneratedColumn<String> get symptomId =>
@@ -1848,24 +1629,16 @@ typedef $$SymptomLogsTableProcessedTableManager =
 typedef $$SettingsKvTableCreateCompanionBuilder =
     SettingsKvCompanion Function({
       Value<int> id,
-      Value<bool> appLockEnabled,
-      Value<bool> privateSessionModeEnabled,
-      Value<bool> localBackupEnabled,
-      Value<bool> simpleModeEnabled,
-      Value<bool> fertilityFeaturesEnabled,
       Value<String> notificationPrivacyMode,
       Value<bool> onboardingCompleted,
+      Value<String?> committedRestoreId,
     });
 typedef $$SettingsKvTableUpdateCompanionBuilder =
     SettingsKvCompanion Function({
       Value<int> id,
-      Value<bool> appLockEnabled,
-      Value<bool> privateSessionModeEnabled,
-      Value<bool> localBackupEnabled,
-      Value<bool> simpleModeEnabled,
-      Value<bool> fertilityFeaturesEnabled,
       Value<String> notificationPrivacyMode,
       Value<bool> onboardingCompleted,
+      Value<String?> committedRestoreId,
     });
 
 class $$SettingsKvTableFilterComposer
@@ -1882,31 +1655,6 @@ class $$SettingsKvTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<bool> get appLockEnabled => $composableBuilder(
-    column: $table.appLockEnabled,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get privateSessionModeEnabled => $composableBuilder(
-    column: $table.privateSessionModeEnabled,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get localBackupEnabled => $composableBuilder(
-    column: $table.localBackupEnabled,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get simpleModeEnabled => $composableBuilder(
-    column: $table.simpleModeEnabled,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get fertilityFeaturesEnabled => $composableBuilder(
-    column: $table.fertilityFeaturesEnabled,
-    builder: (column) => ColumnFilters(column),
-  );
-
   ColumnFilters<String> get notificationPrivacyMode => $composableBuilder(
     column: $table.notificationPrivacyMode,
     builder: (column) => ColumnFilters(column),
@@ -1914,6 +1662,11 @@ class $$SettingsKvTableFilterComposer
 
   ColumnFilters<bool> get onboardingCompleted => $composableBuilder(
     column: $table.onboardingCompleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get committedRestoreId => $composableBuilder(
+    column: $table.committedRestoreId,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -1932,31 +1685,6 @@ class $$SettingsKvTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<bool> get appLockEnabled => $composableBuilder(
-    column: $table.appLockEnabled,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get privateSessionModeEnabled => $composableBuilder(
-    column: $table.privateSessionModeEnabled,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get localBackupEnabled => $composableBuilder(
-    column: $table.localBackupEnabled,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get simpleModeEnabled => $composableBuilder(
-    column: $table.simpleModeEnabled,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get fertilityFeaturesEnabled => $composableBuilder(
-    column: $table.fertilityFeaturesEnabled,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<String> get notificationPrivacyMode => $composableBuilder(
     column: $table.notificationPrivacyMode,
     builder: (column) => ColumnOrderings(column),
@@ -1964,6 +1692,11 @@ class $$SettingsKvTableOrderingComposer
 
   ColumnOrderings<bool> get onboardingCompleted => $composableBuilder(
     column: $table.onboardingCompleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get committedRestoreId => $composableBuilder(
+    column: $table.committedRestoreId,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -1980,31 +1713,6 @@ class $$SettingsKvTableAnnotationComposer
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<bool> get appLockEnabled => $composableBuilder(
-    column: $table.appLockEnabled,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<bool> get privateSessionModeEnabled => $composableBuilder(
-    column: $table.privateSessionModeEnabled,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<bool> get localBackupEnabled => $composableBuilder(
-    column: $table.localBackupEnabled,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<bool> get simpleModeEnabled => $composableBuilder(
-    column: $table.simpleModeEnabled,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<bool> get fertilityFeaturesEnabled => $composableBuilder(
-    column: $table.fertilityFeaturesEnabled,
-    builder: (column) => column,
-  );
-
   GeneratedColumn<String> get notificationPrivacyMode => $composableBuilder(
     column: $table.notificationPrivacyMode,
     builder: (column) => column,
@@ -2012,6 +1720,11 @@ class $$SettingsKvTableAnnotationComposer
 
   GeneratedColumn<bool> get onboardingCompleted => $composableBuilder(
     column: $table.onboardingCompleted,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get committedRestoreId => $composableBuilder(
+    column: $table.committedRestoreId,
     builder: (column) => column,
   );
 }
@@ -2048,42 +1761,26 @@ class $$SettingsKvTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
-                Value<bool> appLockEnabled = const Value.absent(),
-                Value<bool> privateSessionModeEnabled = const Value.absent(),
-                Value<bool> localBackupEnabled = const Value.absent(),
-                Value<bool> simpleModeEnabled = const Value.absent(),
-                Value<bool> fertilityFeaturesEnabled = const Value.absent(),
                 Value<String> notificationPrivacyMode = const Value.absent(),
                 Value<bool> onboardingCompleted = const Value.absent(),
+                Value<String?> committedRestoreId = const Value.absent(),
               }) => SettingsKvCompanion(
                 id: id,
-                appLockEnabled: appLockEnabled,
-                privateSessionModeEnabled: privateSessionModeEnabled,
-                localBackupEnabled: localBackupEnabled,
-                simpleModeEnabled: simpleModeEnabled,
-                fertilityFeaturesEnabled: fertilityFeaturesEnabled,
                 notificationPrivacyMode: notificationPrivacyMode,
                 onboardingCompleted: onboardingCompleted,
+                committedRestoreId: committedRestoreId,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
-                Value<bool> appLockEnabled = const Value.absent(),
-                Value<bool> privateSessionModeEnabled = const Value.absent(),
-                Value<bool> localBackupEnabled = const Value.absent(),
-                Value<bool> simpleModeEnabled = const Value.absent(),
-                Value<bool> fertilityFeaturesEnabled = const Value.absent(),
                 Value<String> notificationPrivacyMode = const Value.absent(),
                 Value<bool> onboardingCompleted = const Value.absent(),
+                Value<String?> committedRestoreId = const Value.absent(),
               }) => SettingsKvCompanion.insert(
                 id: id,
-                appLockEnabled: appLockEnabled,
-                privateSessionModeEnabled: privateSessionModeEnabled,
-                localBackupEnabled: localBackupEnabled,
-                simpleModeEnabled: simpleModeEnabled,
-                fertilityFeaturesEnabled: fertilityFeaturesEnabled,
                 notificationPrivacyMode: notificationPrivacyMode,
                 onboardingCompleted: onboardingCompleted,
+                committedRestoreId: committedRestoreId,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))

@@ -24,10 +24,7 @@ class PrivacyPromiseScreen extends StatelessWidget {
     ];
 
     return Scaffold(
-      appBar: const FlowSafeAppBar(
-        title: 'Privacy Promise',
-        showLockShortcut: false,
-      ),
+      appBar: const FlowSafeAppBar(title: 'Privacy Promise'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           Insets.xl,

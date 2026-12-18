@@ -91,4 +91,64 @@ void main() {
 
     expect(await repo.all(), isEmpty);
   });
+
+  test('stores days as YYYY-MM-DD text', () async {
+    await repo.upsert(_log(DateTime(2026, 3, 8, 15, 30)));
+    final raw = await db
+        .customSelect('SELECT date FROM cycle_day_logs')
+        .getSingle();
+    expect(raw.read<String>('date'), '2026-03-08');
+    final all = await repo.all();
+    expect(all.single.date, DateTime(2026, 3, 8));
+  });
+
+  test('a day with only a note keeps flow as not recorded', () async {
+    final date = DateTime(2026, 4, 2);
+    await repo.upsert(
+      CycleDayLog(
+        id: 'note-only',
+        date: date,
+        flowLevel: null,
+        note: 'headache',
+        createdAt: date,
+        updatedAt: date,
+      ),
+    );
+    final read = await repo.all();
+    expect(read.single.flowLevel, isNull);
+    expect(read.single.note, 'headache');
+  });
+
+  test(
+    'an unknown stored flow value reads as not recorded, never "No flow"',
+    () async {
+      await repo.upsert(_log(DateTime(2026, 4, 3)));
+      await db.customStatement(
+        "UPDATE cycle_day_logs SET flow_level = 'mystery'",
+      );
+      expect((await repo.all()).single.flowLevel, isNull);
+    },
+  );
+
+  test('watchMonth only returns days inside that month', () async {
+    for (final d in [
+      DateTime(2026, 2, 28),
+      DateTime(2026, 3, 1),
+      DateTime(2026, 3, 31),
+      DateTime(2026, 4, 1),
+    ]) {
+      await repo.upsert(_log(d));
+    }
+    final march = await repo.watchMonth(DateTime(2026, 3, 15)).first;
+    expect(march.map((l) => l.date), [
+      DateTime(2026, 3, 1),
+      DateTime(2026, 3, 31),
+    ]);
+  });
+
+  test('wipe removes every record', () async {
+    await repo.upsert(_log(DateTime(2026, 4, 3)));
+    await db.wipe();
+    expect(await repo.all(), isEmpty);
+  });
 }

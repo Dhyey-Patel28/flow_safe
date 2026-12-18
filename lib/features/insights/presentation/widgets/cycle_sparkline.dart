@@ -43,19 +43,24 @@ class CycleSparkline extends StatelessWidget {
     }
 
     final isDark = theme.brightness == Brightness.dark;
-    return SizedBox(
-      height: height,
-      child: CustomPaint(
-        painter: _SparklinePainter(
-          values: values,
-          line: theme.colorScheme.primary,
-          fill: theme.colorScheme.primary.withValues(
-            alpha: isDark ? 0.18 : 0.12,
-          ),
-          axis: theme.colorScheme.outlineVariant,
-          label: theme.colorScheme.onSurfaceVariant,
-          textStyle: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+    return Semantics(
+      label: 'Cycle lengths in days, oldest to newest: ${values.join(', ')}.',
+      image: true,
+      child: SizedBox(
+        width: double.infinity,
+        height: height,
+        child: CustomPaint(
+          painter: _SparklinePainter(
+            values: values,
+            line: theme.colorScheme.primary,
+            fill: theme.colorScheme.primary.withValues(
+              alpha: isDark ? 0.18 : 0.12,
+            ),
+            axis: theme.colorScheme.outlineVariant,
+            label: theme.colorScheme.onSurfaceVariant,
+            textStyle: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ),

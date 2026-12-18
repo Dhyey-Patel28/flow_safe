@@ -32,11 +32,6 @@ class DriftSettingsRepository implements SettingsRepository {
   Future<void> update(AppSettings settings) {
     return _db.settingsDao.upsertSingleton(
       SettingsKvCompanion(
-        appLockEnabled: Value(settings.appLockEnabled),
-        privateSessionModeEnabled: Value(settings.privateSessionModeEnabled),
-        localBackupEnabled: Value(settings.localBackupEnabled),
-        simpleModeEnabled: Value(settings.simpleModeEnabled),
-        fertilityFeaturesEnabled: Value(settings.fertilityFeaturesEnabled),
         notificationPrivacyMode: Value(settings.notificationPrivacyMode.name),
         onboardingCompleted: Value(settings.onboardingCompleted),
       ),
@@ -46,11 +41,6 @@ class DriftSettingsRepository implements SettingsRepository {
   static AppSettings _mapNullable(SettingsKvRow? row) {
     if (row == null) return const AppSettings();
     return AppSettings(
-      appLockEnabled: row.appLockEnabled,
-      privateSessionModeEnabled: row.privateSessionModeEnabled,
-      localBackupEnabled: row.localBackupEnabled,
-      simpleModeEnabled: row.simpleModeEnabled,
-      fertilityFeaturesEnabled: row.fertilityFeaturesEnabled,
       notificationPrivacyMode: NotificationPrivacyMode.values.firstWhere(
         (m) => m.name == row.notificationPrivacyMode,
         orElse: () => NotificationPrivacyMode.private,

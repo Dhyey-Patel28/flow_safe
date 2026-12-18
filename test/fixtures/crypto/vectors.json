@@ -1,0 +1,44 @@
+{
+  "generatedBy": "pyca cryptography (OpenSSL)",
+  "argon2id": [
+    {
+      "password": "correct horse battery staple",
+      "salt": "000102030405060708090a0b0c0d0e0f",
+      "memoryKiB": 65536,
+      "passes": 3,
+      "lanes": 1,
+      "key": "0d1a3c6523c8f06e4e0af9c515aa5b5448cfebd6838f2d52c3d8b6ef8ddc3c2e"
+    },
+    {
+      "password": "pässwörd ✓ 🌸",
+      "salt": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "memoryKiB": 8192,
+      "passes": 1,
+      "lanes": 1,
+      "key": "3190721ccba726bb2b5cfa85e58483338ef5953da9a804af8f80833c7a24a061"
+    },
+    {
+      "password": "short",
+      "salt": "101112131415161718191a1b1c1d1e1f",
+      "memoryKiB": 19456,
+      "passes": 2,
+      "lanes": 1,
+      "key": "3e1229f2fed1edc14e190cff9c2cdcb850eaaa5a6fc25c6720dd0fcaac69f1f4"
+    },
+    {
+      "password": "lanes",
+      "salt": "07070707070707070707070707070707",
+      "memoryKiB": 8192,
+      "passes": 2,
+      "lanes": 4,
+      "key": "640812ce8e5f6a19838bb01f000d43fba68441a40bcecddd7bb3a42cfe77f5fb"
+    }
+  ],
+  "aes256gcm": {
+    "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "nonce": "6465666768696a6b6c6d6e6f",
+    "aad": "464c4f575341464520686561646572206279746573",
+    "plaintext": "466c6f773a20686561767920c2b7207061696e203620c2b7206e6f74653a206372616d707320f09f8cb8",
+    "ciphertextAndTag": "0e77b11143c93efb5f1426c818d24a8d23ab682abd4c31c587bfc33c9e99852be6882db03f326b9b714b4826d3f1563b833a9758c87fa752f9ba"
+  }
+}

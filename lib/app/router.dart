@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/app_lock/presentation/app_lock_screen.dart';
 import '../features/calendar/presentation/calendar_screen.dart';
-import '../features/crash_reports/presentation/crash_report_screen.dart';
 import '../features/insights/presentation/insights_screen.dart';
+import '../features/my_data/presentation/backup_password_screen.dart';
 import '../features/my_data/presentation/delete_data_screen.dart';
 import '../features/my_data/presentation/export_screen.dart';
 import '../features/my_data/presentation/import_screen.dart';
@@ -12,10 +13,6 @@ import '../features/my_data/presentation/my_data_screen.dart';
 import '../features/my_data/presentation/privacy_check_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/onboarding/presentation/privacy_promise_screen.dart';
-import '../features/settings/presentation/app_lock_screen.dart';
-import '../features/settings/presentation/local_backup_settings_screen.dart';
-import '../features/settings/presentation/notification_settings_screen.dart';
-import '../features/settings/presentation/private_session_mode_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/today/presentation/today_screen.dart';
 import 'flow_safe_tokens.dart';
@@ -34,11 +31,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       final settings = ref.read(appSettingsProvider).value;
       final completed = settings?.onboardingCompleted ?? false;
       final loc = state.matchedLocation;
+      // Restore is reachable before onboarding so someone who deleted their
+      // data, or set up a new phone, can bring a backup back first.
       final inOnboarding =
-          loc.startsWith('/onboarding') || loc.startsWith('/privacy-promise');
+          loc.startsWith('/onboarding') ||
+          loc.startsWith('/privacy-promise') ||
+          loc == '/import';
 
+      // No redirect the other way: a restore started from Welcome completes
+      // onboarding, and sending /onboarding to /today here would also drop
+      // the restore screen pushed on top of it, hiding "Restore complete"
+      // and its Undo. Onboarding and that screen navigate on their own.
       if (!completed && !inOnboarding) return '/onboarding';
-      if (completed && loc == '/onboarding') return '/today';
       return null;
     },
     routes: [
@@ -76,12 +80,24 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(
+        path: '/app-lock',
+        pageBuilder: _fadePage((_) => const AppLockScreen()),
+      ),
+      GoRoute(
         path: '/export',
         pageBuilder: _fadePage((_) => const ExportScreen()),
       ),
       GoRoute(
+        path: '/export/backup',
+        pageBuilder: _fadePage((_) => const BackupPasswordScreen()),
+      ),
+      GoRoute(
         path: '/import',
-        pageBuilder: _fadePage((_) => const ImportScreen()),
+        pageBuilder: (context, state) => _fadePage(
+          (_) => ImportScreen(
+            fromWelcome: state.uri.queryParameters['from'] == 'welcome',
+          ),
+        )(context, state),
       ),
       GoRoute(
         path: '/privacy-check',
@@ -90,26 +106,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/delete-data',
         pageBuilder: _fadePage((_) => const DeleteDataScreen()),
-      ),
-      GoRoute(
-        path: '/app-lock',
-        pageBuilder: _fadePage((_) => const AppLockScreen()),
-      ),
-      GoRoute(
-        path: '/notifications',
-        pageBuilder: _fadePage((_) => const NotificationSettingsScreen()),
-      ),
-      GoRoute(
-        path: '/private-session',
-        pageBuilder: _fadePage((_) => const PrivateSessionModeScreen()),
-      ),
-      GoRoute(
-        path: '/local-backup',
-        pageBuilder: _fadePage((_) => const LocalBackupSettingsScreen()),
-      ),
-      GoRoute(
-        path: '/crash-report',
-        pageBuilder: _fadePage((_) => const CrashReportScreen()),
       ),
     ],
   );

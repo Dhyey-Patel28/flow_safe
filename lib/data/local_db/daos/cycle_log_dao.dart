@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../app_database.dart';
+import '../date_utils_local.dart';
 import '../tables/cycle_day_logs.dart';
 
 part 'cycle_log_dao.g.dart';
@@ -21,7 +22,12 @@ class CycleLogDao extends DatabaseAccessor<AppDatabase>
     DateTime endInclusive,
   ) {
     return (select(cycleDayLogs)
-          ..where((t) => t.date.isBetweenValues(start, endInclusive))
+          ..where(
+            (t) => t.date.isBetweenValues(
+              DateUtilsLocal.toIsoDate(start),
+              DateUtilsLocal.toIsoDate(endInclusive),
+            ),
+          )
           ..orderBy([(t) => OrderingTerm.asc(t.date)]))
         .watch();
   }
@@ -29,7 +35,7 @@ class CycleLogDao extends DatabaseAccessor<AppDatabase>
   Stream<CycleDayLogRow?> watchForDate(DateTime date) {
     return (select(
       cycleDayLogs,
-    )..where((t) => t.date.equals(date))).watchSingleOrNull();
+    )..where((t) => t.date.equalsValue(date))).watchSingleOrNull();
   }
 
   Future<List<CycleDayLogRow>> recent({int limit = 10}) {
@@ -54,8 +60,21 @@ class CycleLogDao extends DatabaseAccessor<AppDatabase>
     );
   }
 
+  /// Inserts [entry] only if its day has no log yet, in one transaction.
+  /// Returns whether it was inserted.
+  Future<bool> insertIfDayIsFree(CycleDayLogsCompanion entry) {
+    return transaction(() async {
+      final existing = await (select(
+        cycleDayLogs,
+      )..where((t) => t.date.equalsValue(entry.date.value))).getSingleOrNull();
+      if (existing != null) return false;
+      await into(cycleDayLogs).insert(entry);
+      return true;
+    });
+  }
+
   Future<int> deleteForDate(DateTime date) {
-    return (delete(cycleDayLogs)..where((t) => t.date.equals(date))).go();
+    return (delete(cycleDayLogs)..where((t) => t.date.equalsValue(date))).go();
   }
 
   Future<int> deleteAll() {
