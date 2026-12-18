@@ -1,6 +1,7 @@
 import '../../../services/haptics/haptics_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/flow_safe_colors.dart';
@@ -232,7 +233,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                         for (final log in logs)
                           Padding(
                             padding: const EdgeInsets.only(bottom: Insets.sm),
-                            child: _RecentLogRow(
+                            child: LogRow(
                               date: log.date,
                               level: log.flowLevel,
                               hasNote: (log.note ?? '').isNotEmpty,
@@ -253,6 +254,16 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                               },
                             ),
                           ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(48, 48),
+                            ),
+                            onPressed: () => context.push('/history'),
+                            child: const Text('View all logs'),
+                          ),
+                        ),
                       ],
                     );
                   },
@@ -552,8 +563,9 @@ class _FlowLegend extends StatelessWidget {
   }
 }
 
-class _RecentLogRow extends StatelessWidget {
-  const _RecentLogRow({
+class LogRow extends StatelessWidget {
+  const LogRow({
+    super.key,
     required this.date,
     required this.level,
     required this.hasNote,

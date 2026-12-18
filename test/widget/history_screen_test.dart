@@ -1,0 +1,35 @@
+import 'package:flow_safe/data/models/cycle_day_log.dart';
+import 'package:flow_safe/data/models/flow_level.dart';
+import 'package:flow_safe/features/calendar/presentation/history_screen.dart';
+import 'package:flow_safe/app/providers.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../_fixtures.dart';
+
+void main() {
+  testWidgets('lists logged days by month and filters by year', (tester) async {
+    final logs = <CycleDayLog>[
+      logFor(DateTime(2025, 3, 2), flowLevel: FlowLevel.light),
+      logFor(DateTime(2026, 5, 9), flowLevel: FlowLevel.heavy),
+      logFor(DateTime(2026, 5, 10), flowLevel: FlowLevel.medium),
+    ];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          allCycleLogsProvider.overrideWith((ref) => Stream.value(logs)),
+        ],
+        child: const MaterialApp(home: HistoryScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('May 2026'), findsOneWidget);
+    expect(find.text('March 2025'), findsOneWidget);
+
+    await tester.tap(find.text('2025'));
+    await tester.pumpAndSettle();
+    expect(find.text('March 2025'), findsOneWidget);
+    expect(find.text('May 2026'), findsNothing);
+  });
+}

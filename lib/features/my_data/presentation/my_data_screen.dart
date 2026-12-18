@@ -90,6 +90,13 @@ class MyDataScreen extends StatelessWidget {
                             'See exactly what the app does and does not do.',
                         onTap: () => context.push('/privacy-check'),
                       ),
+                      const Divider(height: 1, indent: Insets.huge),
+                      FlowSafeListTile(
+                        icon: Icons.description_outlined,
+                        title: 'Privacy policy',
+                        subtitle: 'The full policy, readable offline.',
+                        onTap: () => context.push('/privacy-policy'),
+                      ),
                     ],
                   ),
                 ),

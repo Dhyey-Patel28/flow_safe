@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../features/app_lock/presentation/app_lock_screen.dart';
 import '../features/calendar/presentation/calendar_screen.dart';
+import '../features/calendar/presentation/history_screen.dart';
 import '../features/insights/presentation/insights_screen.dart';
+import '../features/my_data/presentation/privacy_policy_screen.dart';
 import '../features/my_data/presentation/backup_password_screen.dart';
 import '../features/my_data/presentation/delete_data_screen.dart';
 import '../features/my_data/presentation/export_screen.dart';
@@ -78,6 +80,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             pageBuilder: _fadePage((_) => const SettingsScreen()),
           ),
         ],
+      ),
+      GoRoute(
+        path: '/privacy-policy',
+        pageBuilder: _fadePage((_) => const PrivacyPolicyScreen()),
+      ),
+      GoRoute(
+        path: '/history',
+        pageBuilder: _fadePage((_) => const HistoryScreen()),
       ),
       GoRoute(
         path: '/app-lock',
