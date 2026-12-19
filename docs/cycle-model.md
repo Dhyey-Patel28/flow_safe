@@ -63,6 +63,25 @@ are right-skewed and vary by age, body weight and health. FlowSafe has
 **not** measured how often its windows actually contain the next period, so
 the app never states a coverage percentage.
 
+### One offline check on public data
+
+`tool/model/validate_on_csv_test.dart` replays one public dataset: 3,324
+cycles of 581 women using the Creighton Model in the USA and Canada, 1990-2013
+(Stanford and Najmabadi, University of Utah, doi:10.7278/S50d-4gxs-s4hj,
+CC BY-NC 3.0). The file is not in this repository and nothing from it ships
+in the app; the script reads a local copy. For each person, each period start
+is predicted only from their earlier starts (gaps over 60 days skipped).
+
+Result (2,617 predictions, December 2026): the estimated window contained the
+next start 84% of the time overall (86% with no cycle yet, 80% with 1-2, 87%
+with 3-4, 84% with 5 or more). Mean window width was about 14 days. The
+windows are shown as ranges and not as a percentage, and these women were
+selected: all volunteered for a fertility-awareness programme, and all were
+regular enough to be eligible, so this is **not** evidence for people with
+irregular cycles, teenagers, PCOS, perimenopause or hormonal contraception.
+It is one check, not a clinical validation, and the app still states no
+accuracy figure.
+
 ## Cycle notes
 
 [cycle_notes_service.dart](../lib/services/predictions/cycle_notes_service.dart)
@@ -124,8 +143,8 @@ add little predictive value.
 
 ## Future work
 
-- Measure real coverage on an openly licensed dataset, offline at build time,
-  before quoting any accuracy.
+- Repeat the coverage check on a dataset that includes irregular cycles and
+  other age groups, before quoting any accuracy.
 - Refit `σ` and `τ` from such a dataset, if one with a clear redistribution
   licence is chosen.
 
