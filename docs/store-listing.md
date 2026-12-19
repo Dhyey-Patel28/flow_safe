@@ -12,7 +12,7 @@ FlowSafe is a free period tracker that works entirely on your phone. There is no
 - See honest estimates: a wide window, not a single confident date, and a note when estimates may be less reliable.
 - Your records are stored encrypted on your phone.
 - Save an encrypted backup (.flowsafe) with a password only you know, and restore it later.
-- Export readable JSON or CSV only when you choose to.
+- Save a readable JSON or CSV file, or a short appointment summary, only when you choose to. Those files are not encrypted and are kept wherever you save them.
 - Optional 6-digit PIN lock, with an optional fingerprint or face shortcut.
 - Delete everything in one step.
 

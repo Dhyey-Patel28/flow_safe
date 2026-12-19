@@ -192,6 +192,9 @@ class DataTransferService {
     // the text "null").
     (String, DateTime, String, int, String?) symptomKey(SymptomLog s) =>
         (s.id, s.date, s.symptomId, s.severity, s.note);
+    String slot(SymptomLog s) =>
+        '${DateUtilsLocal.dateOnly(s.date).toIso8601String()}|${s.symptomId}';
+    final deviceSlots = {for (final s in device.symptomLogs) slot(s)};
     final deviceSymptomIds = {for (final s in device.symptomLogs) s.id};
     final backupSymptomIds = {for (final s in incoming.symptomLogs) s.id};
     final deviceSymptoms = {for (final s in device.symptomLogs) symptomKey(s)};
@@ -206,8 +209,13 @@ class DataTransferService {
         incoming.settings.notificationPrivacyMode !=
         device.settings.notificationPrivacyMode;
     return RestorePreview(
+      // Merge treats the same symptom on the same day as one, whatever its id.
       newSymptoms: incoming.symptomLogs
-          .where((s) => !deviceSymptomIds.contains(s.id))
+          .where(
+            (s) =>
+                !deviceSymptomIds.contains(s.id) &&
+                !deviceSlots.contains(slot(s)),
+          )
           .length,
       deviceOnlySymptoms: device.symptomLogs
           .where((s) => !backupSymptomIds.contains(s.id))
@@ -266,8 +274,12 @@ class DataTransferService {
         for (final l in incoming.dayLogs) {
           await _insertDay(l);
         }
+        // One symptom per day and kind: an older duplicate is not restored.
+        final seen = <String>{};
         for (final s in incoming.symptomLogs) {
-          await _insertSymptom(s);
+          final key =
+              '${DateUtilsLocal.dateOnly(s.date).toIso8601String()}|${s.symptomId}';
+          if (seen.add(key)) await _insertSymptom(s);
         }
         changed = incoming.dayLogs.length;
         await _db.settingsDao.upsertSingleton(
@@ -325,10 +337,19 @@ class DataTransferService {
             }
             continue;
           }
-          if (symptomIds.add(s.id)) {
-            await _insertSymptom(s);
-            bySlot[slot] = s;
-          }
+          // An id reused for a different day or symptom gets a fresh one
+          // rather than dropping the record.
+          final id = symptomIds.contains(s.id) ? _uuid.v4() : s.id;
+          symptomIds.add(id);
+          final stored = SymptomLog(
+            id: id,
+            date: s.date,
+            symptomId: s.symptomId,
+            severity: s.severity,
+            note: s.note,
+          );
+          await _insertSymptom(stored);
+          bySlot[slot] = stored;
         }
         // An empty phone (new, or just after "Delete all data") has nothing
         // to protect, so it takes the backup's settings too. Either way a

@@ -125,9 +125,13 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 child: TextField(
                   onChanged: (v) => setState(() => _query = v),
                   textInputAction: TextInputAction.search,
+                  // Notes are private: no learning or suggestions from them.
+                  autocorrect: false,
+                  enableSuggestions: false,
                   decoration: const InputDecoration(
                     prefixIcon: Icon(Icons.search_rounded),
-                    hintText: 'Search notes, symptoms or flow',
+                    labelText: 'Search your logs',
+                    hintText: 'Notes, symptoms or flow',
                   ),
                 ),
               ),

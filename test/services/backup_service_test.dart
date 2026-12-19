@@ -361,6 +361,54 @@ void main() {
       expect(after.single.note, 'worse at night');
     });
 
+    test('an id reused for another day keeps both symptoms on merge', () async {
+      await db.symptomDao.add(
+        SymptomLogsCompanion(
+          id: const Value('same'),
+          date: Value(DateTime(2026, 3, 1)),
+          symptomId: const Value('cramps'),
+          severity: const Value(2),
+        ),
+      );
+      final device = await transfer.readSnapshot();
+      final backup = DataSnapshot(
+        exportedAt: device.exportedAt,
+        settings: device.settings,
+        dayLogs: device.dayLogs,
+        symptomLogs: [
+          SymptomLog(
+            id: 'same',
+            date: DateTime(2026, 3, 9),
+            symptomId: 'headache',
+            severity: 1,
+          ),
+        ],
+      );
+      await transfer.apply(backup, RestoreMode.merge);
+      final after = (await transfer.readSnapshot()).symptomLogs;
+      expect(after.length, 2);
+    });
+
+    test('replace restores one symptom per day and kind', () async {
+      final device = await transfer.readSnapshot();
+      final backup = DataSnapshot(
+        exportedAt: device.exportedAt,
+        settings: device.settings,
+        dayLogs: device.dayLogs,
+        symptomLogs: [
+          for (final id in ['a', 'b'])
+            SymptomLog(
+              id: id,
+              date: DateTime(2026, 3, 1),
+              symptomId: 'cramps',
+              severity: 2,
+            ),
+        ],
+      );
+      await transfer.apply(backup, RestoreMode.replace);
+      expect((await transfer.readSnapshot()).symptomLogs.length, 1);
+    });
+
     test('symptom-only differences are not called identical', () async {
       final device = await transfer.readSnapshot();
       final backup = DataSnapshot(

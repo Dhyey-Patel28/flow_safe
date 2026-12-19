@@ -126,15 +126,17 @@ class DataDeletionService {
       await marker.delete();
       return false;
     }
+    // The reminder goes first, so it is not left running if finishing the
+    // deletion is interrupted again.
+    try {
+      await onCommitted?.call();
+    } catch (_) {}
     await DataDeletionService(
       keyStore: keyStore,
       dataDirectory: () async => dir,
       legacyDirectory: legacyDirectory,
       appLock: appLock,
     )._finish(dir);
-    try {
-      await onCommitted?.call();
-    } catch (_) {}
     return true;
   }
 

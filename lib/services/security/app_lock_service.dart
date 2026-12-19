@@ -165,15 +165,20 @@ class SecureAppLockStore implements AppLockStore {
     try {
       // Record first, marker second: an interrupted first setup leaves a
       // usable record or nothing, never a marker with no PIN behind it.
+      // Only a first setup can be rolled back. Updating an existing PIN
+      // (attempt counts, biometric choice) must never remove it.
+      final hadRecord = await _storage.read(key: keyName) != null;
       await _storage.write(key: keyName, value: record.encode());
       try {
         await _storage.write(key: '$keyName$_markerSuffix', value: '1');
       } catch (_) {
-        // Setup failed as a whole, so do not leave a half-set-up PIN behind
-        // that would ask for a PIN the person was told was not set.
-        try {
-          await _storage.delete(key: keyName);
-        } catch (_) {}
+        if (!hadRecord) {
+          // Setup failed as a whole, so do not leave a half-set-up PIN
+          // behind that would ask for a PIN the person was told was not set.
+          try {
+            await _storage.delete(key: keyName);
+          } catch (_) {}
+        }
         rethrow;
       }
     } catch (e) {
