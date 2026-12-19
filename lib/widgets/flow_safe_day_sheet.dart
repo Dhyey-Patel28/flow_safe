@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
-import '../app/flow_safe_colors.dart';
 import '../app/flow_safe_tokens.dart';
 import '../app/providers.dart';
 import '../data/local_db/date_utils_local.dart';
@@ -104,41 +103,45 @@ class _FlowSafeDaySheetState extends ConsumerState<FlowSafeDaySheet> {
     final repo = ref.read(cycleLogRepositoryProvider);
     final note = _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim();
 
+    // Symptoms and the day itself are saved together: if anything fails,
+    // nothing about this day changes.
+    final CycleDayLog? saved;
     try {
-      if (_symptomsLoaded) {
-        await ref
-            .read(symptomRepositoryProvider)
-            .replaceForDate(widget.date, Map.of(_symptoms));
-      }
+      saved = await ref.read(atomicRunnerProvider)<CycleDayLog?>(() async {
+        if (_symptomsLoaded) {
+          await ref
+              .read(symptomRepositoryProvider)
+              .replaceForDate(widget.date, Map.of(_symptoms));
+        }
+        // Nothing recorded means the day is not logged. Never store an empty
+        // row, and never turn "not chosen" into an explicit "No flow".
+        if (_flowLevel == null && _painLevel == null && note == null) {
+          if (_initial != null) await repo.deleteForDate(widget.date);
+          return null;
+        }
+        final now = DateTime.now();
+        final log = CycleDayLog(
+          id: _initial?.id ?? _uuid.v4(),
+          date: widget.date,
+          flowLevel: _flowLevel,
+          painLevel: _painLevel,
+          note: note,
+          createdAt: _initial?.createdAt ?? now,
+          updatedAt: now,
+        );
+        await repo.upsert(log);
+        return log;
+      });
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Couldn\'t save symptoms. Try again.')),
+        const SnackBar(
+          content: Text('Couldn\'t save this day. Nothing was changed.'),
+        ),
       );
       return;
     }
-
-    // Nothing recorded means the day is not logged. Never store an empty
-    // row, and never turn "not chosen" into an explicit "No flow".
-    if (_flowLevel == null && _painLevel == null && note == null) {
-      if (_initial != null) await repo.deleteForDate(widget.date);
-      if (!mounted) return;
-      Navigator.of(context).pop();
-      return;
-    }
-
-    final now = DateTime.now();
-    final saved = CycleDayLog(
-      id: _initial?.id ?? _uuid.v4(),
-      date: widget.date,
-      flowLevel: _flowLevel,
-      painLevel: _painLevel,
-      note: note,
-      createdAt: _initial?.createdAt ?? now,
-      updatedAt: now,
-    );
-    await repo.upsert(saved);
 
     if (!mounted) return;
     Navigator.of(context).pop(saved);
@@ -464,6 +467,8 @@ class _PainSlider extends StatelessWidget {
           max: 10,
           divisions: 10,
           label: isSet ? '${value!}' : 'Not set',
+          semanticFormatterCallback: (n) =>
+              n.round() == 0 ? 'Pain not set' : 'Pain ${n.round()} of 10',
           onChanged: (n) {
             Haptics.selection(context);
             final rounded = n.round();
@@ -484,7 +489,7 @@ class _PainSlider extends StatelessWidget {
               Text(
                 'Severe',
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: FlowSafeColors.flowVeryHeavyBg,
+                  color: theme.colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w600,
                 ),
               ),

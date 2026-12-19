@@ -115,6 +115,7 @@ class DataDeletionService {
     DeviceKeyStore keyStore, {
     Future<Directory> Function()? legacyDirectory,
     AppLockStore? appLock,
+    Future<void> Function()? onCommitted,
   }) async {
     final marker = File(p.join(dir.path, markerName));
     final temp = File(p.join(dir.path, _markerTemp));
@@ -131,6 +132,9 @@ class DataDeletionService {
       legacyDirectory: legacyDirectory,
       appLock: appLock,
     )._finish(dir);
+    try {
+      await onCommitted?.call();
+    } catch (_) {}
     return true;
   }
 

@@ -33,8 +33,8 @@ class PrivacyPolicyScreen extends StatelessWidget {
     (
       'What leaves your phone',
       'Nothing, unless you choose to save a file. Backups (.flowsafe) are '
-          'encrypted with a password only you know. Readable exports (JSON, '
-          'CSV) are not encrypted, and you choose where they are saved. '
+          'encrypted with a password only you know. Readable files (the '
+          'JSON and CSV exports and the appointment summary) are not encrypted, and you choose where they are saved. '
           'FlowSafe cannot read, recover or delete files you save elsewhere.',
     ),
     (

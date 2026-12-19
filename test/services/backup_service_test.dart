@@ -329,6 +329,38 @@ void main() {
       expect(preview.replaceChangesNothing, isFalse);
     });
 
+    test('merging the same symptom under a new id adds no duplicate', () async {
+      await db.symptomDao.add(
+        SymptomLogsCompanion(
+          id: const Value('mine'),
+          date: Value(DateTime(2026, 3, 1)),
+          symptomId: const Value('cramps'),
+          severity: const Value(2),
+        ),
+      );
+      final device = await transfer.readSnapshot();
+      final backup = DataSnapshot(
+        exportedAt: device.exportedAt,
+        settings: device.settings,
+        dayLogs: device.dayLogs,
+        symptomLogs: [
+          SymptomLog(
+            id: 'theirs',
+            date: DateTime(2026, 3, 1),
+            symptomId: 'cramps',
+            severity: 3,
+            note: 'worse at night',
+          ),
+        ],
+      );
+      await transfer.apply(backup, RestoreMode.merge);
+      final after = (await transfer.readSnapshot()).symptomLogs;
+      expect(after.length, 1);
+      expect(after.single.id, 'mine');
+      expect(after.single.severity, 2);
+      expect(after.single.note, 'worse at night');
+    });
+
     test('symptom-only differences are not called identical', () async {
       final device = await transfer.readSnapshot();
       final backup = DataSnapshot(

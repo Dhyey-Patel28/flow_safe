@@ -22,7 +22,8 @@ FlowSafe gives rough estimates from the dates you log. It is not medical advice 
 - Does the app collect or share any user data? **No.** Data stays on the device; nothing is sent to the developer or third parties.
 - Is data encrypted in transit? Not applicable (no network use). Data at rest is encrypted on the device.
 - Can users request deletion? Yes, in the app (My Data → Delete All Data); nothing exists off the device.
-- Permissions declared: `USE_BIOMETRIC` (optional unlock shortcut). No INTERNET permission in release builds (verify the merged release manifest of the signed bundle).
+- Permissions declared: `USE_BIOMETRIC` (optional unlock shortcut), `POST_NOTIFICATIONS` and `RECEIVE_BOOT_COMPLETED` (only for the optional daily reminder, off by default; Android restores it after a restart). No INTERNET permission in release builds (verify the merged release manifest of the signed bundle).
+- Files the person chooses to save (CSV, JSON, appointment summary) are unencrypted and leave the app only where they choose; the encrypted backup is the protected option. The hosted privacy policy URL is still to be published by the owner.
 - Health apps declaration: Period tracking. No health data leaves the device.
 
 ## Apple App Privacy (draft)

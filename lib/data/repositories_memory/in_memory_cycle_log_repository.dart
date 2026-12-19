@@ -78,6 +78,15 @@ class InMemoryCycleLogRepository implements CycleLogRepository {
   }
 
   @override
+  Future<int> insertManyIfFree(List<CycleDayLog> logs) async {
+    var added = 0;
+    for (final log in logs) {
+      if (await insertIfDayIsFree(log)) added++;
+    }
+    return added;
+  }
+
+  @override
   Future<void> upsert(CycleDayLog log) async {
     final key = DateUtilsLocal.dateOnly(log.date);
     _byDate[key] = CycleDayLog(

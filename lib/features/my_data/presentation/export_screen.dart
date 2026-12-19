@@ -160,7 +160,8 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
                     iconColor: FlowSafeColors.sage,
                     title: 'Spreadsheet (CSV)',
                     subtitle:
-                        'One row per logged day. Opens in Excel, Sheets or Numbers.',
+                        'One row per logged day (flow, pain and notes; not symptoms). Opens '
+                        'in Excel, Sheets or Numbers.',
                     onTap: () => _exportReadable('CSV'),
                   ),
                   const Divider(height: 1, indent: Insets.huge),

@@ -21,8 +21,17 @@ part 'app_database.g.dart';
   daos: [CycleLogDao, SymptomDao, SettingsDao],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase(DeviceKeyStore keyStore, {AppLockStore? appLock})
-    : super(openFlowSafeDatabase(keyStore, appLock: appLock));
+  AppDatabase(
+    DeviceKeyStore keyStore, {
+    AppLockStore? appLock,
+    Future<void> Function()? onResumedDeletion,
+  }) : super(
+         openFlowSafeDatabase(
+           keyStore,
+           appLock: appLock,
+           onResumedDeletion: onResumedDeletion,
+         ),
+       );
 
   /// Constructor used by tests with `NativeDatabase.memory()`.
   AppDatabase.forTesting(super.executor);

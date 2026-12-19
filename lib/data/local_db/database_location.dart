@@ -72,15 +72,19 @@ bool isOwnDatabaseFile(String fileName) => _ownDatabaseFile.hasMatch(fileName);
 LazyDatabase openFlowSafeDatabase(
   DeviceKeyStore keyStore, {
   AppLockStore? appLock,
+  Future<void> Function()? onResumedDeletion,
 }) {
   return LazyDatabase(
-    () => FileOperationLock.run(() => _open(keyStore, appLock)),
+    () => FileOperationLock.run(
+      () => _open(keyStore, appLock, onResumedDeletion),
+    ),
   );
 }
 
 Future<QueryExecutor> _open(
   DeviceKeyStore keyStore,
   AppLockStore? appLock,
+  Future<void> Function()? onResumedDeletion,
 ) async {
   // A "delete all data" that was interrupted is finished before anything
   // is opened, so deleted data can never come back.
@@ -89,6 +93,7 @@ Future<QueryExecutor> _open(
     keyStore,
     legacyDirectory: getApplicationDocumentsDirectory,
     appLock: appLock,
+    onCommitted: onResumedDeletion,
   );
   final dataDir = await flowSafeDataDirectory();
   // Plain-text export copies left by an interrupted save go next, even if

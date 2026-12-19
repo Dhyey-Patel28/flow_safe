@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../data/local_db/app_database.dart';
+import '../../data/local_db/date_utils_local.dart';
 import '../../data/models/app_settings.dart';
 import '../../data/models/cycle_day_log.dart';
 import '../../data/models/flow_level.dart';
@@ -303,9 +304,31 @@ class DataTransferService {
           await _insertDay(_withId(b, id));
           changed++;
         }
+        // A symptom is one per day and kind. If the phone already has it
+        // (even under another id), keep the phone's severity and only fill
+        // in a note the phone lacks, so nothing is duplicated or lost.
         final symptomIds = {for (final s in device.symptomLogs) s.id};
+        final bySlot = {
+          for (final s in device.symptomLogs)
+            '${DateUtilsLocal.dateOnly(s.date).toIso8601String()}|${s.symptomId}':
+                s,
+        };
         for (final s in incoming.symptomLogs) {
-          if (symptomIds.add(s.id)) await _insertSymptom(s);
+          final slot =
+              '${DateUtilsLocal.dateOnly(s.date).toIso8601String()}|${s.symptomId}';
+          final existing = bySlot[slot];
+          if (existing != null) {
+            if ((existing.note ?? '').isEmpty && (s.note ?? '').isNotEmpty) {
+              await (_db.update(_db.symptomLogs)
+                    ..where((t) => t.id.equals(existing.id)))
+                  .write(SymptomLogsCompanion(note: Value(s.note)));
+            }
+            continue;
+          }
+          if (symptomIds.add(s.id)) {
+            await _insertSymptom(s);
+            bySlot[slot] = s;
+          }
         }
         // An empty phone (new, or just after "Delete all data") has nothing
         // to protect, so it takes the backup's settings too. Either way a

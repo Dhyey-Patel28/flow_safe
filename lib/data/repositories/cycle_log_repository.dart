@@ -26,6 +26,11 @@ abstract class CycleLogRepository {
   /// whether it was saved; an existing log is never changed.
   Future<bool> insertIfDayIsFree(CycleDayLog log);
 
+  /// Saves every log whose day is free, all or nothing: if any write fails,
+  /// none are kept. Returns how many were saved; days that already have a
+  /// log are left as they are.
+  Future<int> insertManyIfFree(List<CycleDayLog> logs);
+
   Future<void> deleteForDate(DateTime date);
 }
 
@@ -108,6 +113,17 @@ class DriftCycleLogRepository implements CycleLogRepository {
         updatedAt: Value(log.updatedAt),
       ),
     );
+  }
+
+  @override
+  Future<int> insertManyIfFree(List<CycleDayLog> logs) {
+    return _db.transaction(() async {
+      var added = 0;
+      for (final log in logs) {
+        if (await insertIfDayIsFree(log)) added++;
+      }
+      return added;
+    });
   }
 
   @override

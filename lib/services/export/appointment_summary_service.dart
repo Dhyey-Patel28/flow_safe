@@ -69,12 +69,13 @@ class AppointmentSummaryService {
     }
     final periodLengths = [
       for (final p in _stats.countedPeriods(logs))
-        if (inRange(p.start) && !p.mayBeOngoing) p.lengthDays,
+        if (inRange(p.start) && !p.mayBeOngoing && p.lengthDays > 1)
+          p.lengthDays,
     ];
     if (periodLengths.isNotEmpty) {
       out.writeln(
         '- Bleeding lasted (days): ${periodLengths.join(', ')} '
-        '(first to last logged bleeding day)',
+        '(periods with more than one logged bleeding day; first to last logged day)',
       );
     }
     out.writeln();

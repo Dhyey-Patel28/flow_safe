@@ -46,22 +46,19 @@ class RangeLogService {
     if (days > maxDays) {
       throw ArgumentError('Pick $maxDays days or fewer.');
     }
-    var added = 0;
-    var skipped = 0;
     final now = DateTime.now();
-    for (var i = 0; i < days; i++) {
-      final day = DateTime(from.year, from.month, from.day + i);
-      final saved = await _repo.insertIfDayIsFree(
+    final logs = [
+      for (var i = 0; i < days; i++)
         CycleDayLog(
           id: const Uuid().v4(),
-          date: day,
+          date: DateTime(from.year, from.month, from.day + i),
           flowLevel: level,
           createdAt: now,
           updatedAt: now,
         ),
-      );
-      saved ? added++ : skipped++;
-    }
-    return RangeLogResult(added: added, skipped: skipped);
+    ];
+    // One transaction: either every free day is saved, or nothing is.
+    final added = await _repo.insertManyIfFree(logs);
+    return RangeLogResult(added: added, skipped: days - added);
   }
 }

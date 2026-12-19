@@ -102,84 +102,87 @@ class _LogRangeScreenState extends ConsumerState<LogRangeScreen> {
     final theme = Theme.of(context);
     final fmt = DateFormat('EEE, d MMM y');
     final days = DateUtilsLocal.daysBetween(_start, _end) + 1;
-    return Scaffold(
-      appBar: const FlowSafeAppBar(title: 'Log several days'),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          Insets.xl,
-          Insets.sm,
-          Insets.xl,
-          Insets.xxl,
-        ),
-        children: [
-          Text(
-            'Catching up on a period? Choose the first and last day of '
-            'bleeding and a flow level. Days you already logged stay as they '
-            'are. You can edit any day afterwards.',
-            style: theme.textTheme.bodyMedium,
+    return PopScope(
+      canPop: !_saving,
+      child: Scaffold(
+        appBar: const FlowSafeAppBar(title: 'Log several days'),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            Insets.xl,
+            Insets.sm,
+            Insets.xl,
+            Insets.xxl,
           ),
-          const SizedBox(height: Insets.lg),
-          FlowSafeSectionCard(
-            tone: FlowSafeSectionTone.white,
-            child: Material(
-              color: Colors.transparent,
-              child: Column(
-                children: [
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('First day'),
-                    subtitle: Text(fmt.format(_start)),
-                    trailing: const Icon(Icons.edit_calendar_outlined),
-                    onTap: () => _pick(start: true),
-                  ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Last day'),
-                    subtitle: Text(fmt.format(_end)),
-                    trailing: const Icon(Icons.edit_calendar_outlined),
-                    onTap: () => _pick(start: false),
-                  ),
-                ],
+          children: [
+            Text(
+              'Catching up on a period? Choose the first and last day of '
+              'bleeding and a flow level. Days you already logged stay as they '
+              'are. You can edit any day afterwards.',
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: Insets.lg),
+            FlowSafeSectionCard(
+              tone: FlowSafeSectionTone.white,
+              child: Material(
+                color: Colors.transparent,
+                child: Column(
+                  children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('First day'),
+                      subtitle: Text(fmt.format(_start)),
+                      trailing: const Icon(Icons.edit_calendar_outlined),
+                      onTap: () => _pick(start: true),
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Last day'),
+                      subtitle: Text(fmt.format(_end)),
+                      trailing: const Icon(Icons.edit_calendar_outlined),
+                      onTap: () => _pick(start: false),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: Insets.lg),
-          Text('Flow on these days', style: theme.textTheme.titleMedium),
-          const SizedBox(height: Insets.sm),
-          Wrap(
-            spacing: Insets.sm,
-            runSpacing: Insets.sm,
-            children: [
-              for (final l in FlowLevel.values.where(
-                (l) => l != FlowLevel.none,
-              ))
-                ChoiceChip(
-                  label: Text(l.label),
-                  selected: _level == l,
-                  onSelected: (_) => setState(() => _level = l),
-                ),
-            ],
-          ),
-          const SizedBox(height: Insets.lg),
-          Text(
-            '$days day${days == 1 ? '' : 's'} selected.',
-            style: theme.textTheme.bodyMedium,
-          ),
-          if (_problem != null) ...[
+            const SizedBox(height: Insets.lg),
+            Text('Flow on these days', style: theme.textTheme.titleMedium),
             const SizedBox(height: Insets.sm),
+            Wrap(
+              spacing: Insets.sm,
+              runSpacing: Insets.sm,
+              children: [
+                for (final l in FlowLevel.values.where(
+                  (l) => l != FlowLevel.none,
+                ))
+                  ChoiceChip(
+                    label: Text(l.label),
+                    selected: _level == l,
+                    onSelected: (_) => setState(() => _level = l),
+                  ),
+              ],
+            ),
+            const SizedBox(height: Insets.lg),
             Text(
-              _problem!,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.error,
+              '$days day${days == 1 ? '' : 's'} selected.',
+              style: theme.textTheme.bodyMedium,
+            ),
+            if (_problem != null) ...[
+              const SizedBox(height: Insets.sm),
+              Text(
+                _problem!,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
               ),
+            ],
+            const SizedBox(height: Insets.lg),
+            FilledButton(
+              onPressed: _saving ? null : _save,
+              child: const Text('Log these days'),
             ),
           ],
-          const SizedBox(height: Insets.lg),
-          FilledButton(
-            onPressed: _saving ? null : _save,
-            child: const Text('Log these days'),
-          ),
-        ],
+        ),
       ),
     );
   }

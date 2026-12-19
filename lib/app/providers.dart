@@ -37,10 +37,23 @@ import '../services/security/secure_key_service.dart';
 /// The encrypted on-disk Drift database. Disposed when the [ProviderScope]
 /// is torn down or the provider is invalidated (e.g. after deleting all
 /// data, which also destroys the key).
+/// Runs several writes as one unit: all of them are kept, or none. Tests
+/// replace it with a plain call.
+typedef AtomicRunner = Future<T> Function<T>(Future<T> Function() action);
+
+final atomicRunnerProvider = Provider<AtomicRunner>(
+  (ref) =>
+      <T>(Future<T> Function() action) =>
+          ref.read(databaseProvider).transaction(action),
+);
+
 final databaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase(
     ref.watch(deviceKeyStoreProvider),
     appLock: ref.watch(appLockStoreProvider),
+    // An interrupted "Delete all data" that finishes at launch also stops
+    // the daily reminder.
+    onResumedDeletion: () => ref.read(reminderServiceProvider).disable(),
   );
   ref.onDispose(() => db.close().catchError((_) {}));
   return db;
