@@ -23,6 +23,14 @@ class PrivacyPolicyScreen extends StatelessWidget {
           'secure storage.',
     ),
     (
+      'Daily reminder',
+      'Off unless you turn it on. If you do, FlowSafe asks Android or iOS '
+          'for permission to show notifications and asks your phone to show '
+          'a neutral message at the time you pick. Nothing is sent anywhere, '
+          'and the message never mentions periods or dates. Turning it off '
+          'or deleting all data cancels it.',
+    ),
+    (
       'What leaves your phone',
       'Nothing, unless you choose to save a file. Backups (.flowsafe) are '
           'encrypted with a password only you know. Readable exports (JSON, '

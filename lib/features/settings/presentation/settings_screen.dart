@@ -54,6 +54,21 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: Insets.lg),
+                const _SectionLabel(text: 'REMINDERS'),
+                FlowSafeSectionCard(
+                  tone: FlowSafeSectionTone.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Insets.sm,
+                    vertical: Insets.sm,
+                  ),
+                  child: FlowSafeListTile(
+                    icon: Icons.notifications_none_rounded,
+                    title: 'Daily reminder',
+                    subtitle: 'Optional, private, and off by default.',
+                    onTap: () => context.push('/reminder'),
+                  ),
+                ),
+                const SizedBox(height: Insets.lg),
                 const _SectionLabel(text: 'BACKUP'),
                 FlowSafeSectionCard(
                   tone: FlowSafeSectionTone.white,

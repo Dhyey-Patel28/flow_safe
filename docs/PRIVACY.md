@@ -7,6 +7,10 @@ Last updated: 2026-12-18. FlowSafe is free. This is the same text shown inside t
 ## What FlowSafe stores
 What you choose to log: period start and flow, pain, notes, symptoms, your settings, and an optional app lock record (a salted hash of your PIN, never the PIN). Records are stored encrypted on your phone; the key lives in the phone's secure storage.
 
+## Daily reminder
+
+Off unless you turn it on. If you do, FlowSafe asks your phone for permission to show notifications and asks it to show a neutral message at the time you pick. Nothing is sent anywhere, and the message never mentions periods or dates. Turning it off or deleting all data cancels it.
+
 ## What leaves your phone
 Nothing, unless you choose to save a file. Backups (`.flowsafe`) are encrypted with a password only you know. Readable exports (JSON, CSV) are not encrypted; you choose where they are saved. FlowSafe cannot read, recover or delete files you save elsewhere.
 

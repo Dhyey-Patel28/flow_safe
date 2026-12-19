@@ -7,6 +7,7 @@ import '../features/calendar/presentation/calendar_screen.dart';
 import '../features/calendar/presentation/history_screen.dart';
 import '../features/insights/presentation/insights_screen.dart';
 import '../features/my_data/presentation/appointment_summary_screen.dart';
+import '../features/settings/presentation/reminder_screen.dart';
 import '../features/my_data/presentation/privacy_policy_screen.dart';
 import '../features/my_data/presentation/backup_password_screen.dart';
 import '../features/my_data/presentation/delete_data_screen.dart';
@@ -93,6 +94,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/history',
         pageBuilder: _fadePage((_) => const HistoryScreen()),
+      ),
+      GoRoute(
+        path: '/reminder',
+        pageBuilder: _fadePage((_) => const ReminderScreen()),
       ),
       GoRoute(
         path: '/app-lock',

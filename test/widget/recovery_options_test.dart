@@ -10,6 +10,8 @@ import 'package:flow_safe/data/local_db/database_location.dart';
 import 'package:flow_safe/services/recovery/recovery_service.dart';
 import 'package:flow_safe/services/security/secure_key_service.dart';
 import 'package:flutter/material.dart';
+
+import '../_fake_reminders.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -53,6 +55,7 @@ void main() {
       ProviderScope(
         overrides: [
           appLockStoreProvider.overrideWithValue(InMemoryAppLockStore()),
+          reminderServiceProvider.overrideWithValue(FakeReminderService()),
           databaseProvider.overrideWithValue(db),
           deviceKeyStoreProvider.overrideWithValue(InMemoryDeviceKeyStore()),
           recoveryServiceProvider.overrideWithValue(

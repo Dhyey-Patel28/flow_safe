@@ -38,6 +38,7 @@ class _DeleteDataScreenState extends ConsumerState<DeleteDataScreen> {
     if (problem == null) {
       try {
         await ref.read(dataDeletionServiceProvider).deleteEverything();
+        await ref.read(reminderServiceProvider).disable();
       } on DeletionNotStartedException {
         problem =
             'Deletion could not start, so nothing was deleted. Please '

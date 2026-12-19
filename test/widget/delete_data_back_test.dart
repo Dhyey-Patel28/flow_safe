@@ -9,6 +9,8 @@ import 'package:flow_safe/features/my_data/presentation/delete_data_screen.dart'
 import 'package:flow_safe/services/security/data_deletion_service.dart';
 import 'package:flow_safe/services/security/secure_key_service.dart';
 import 'package:flutter/material.dart';
+
+import '../_fake_reminders.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -63,6 +65,7 @@ void main() {
         overrides: [
           databaseProvider.overrideWithValue(db),
           dataDeletionServiceProvider.overrideWithValue(deletion),
+          reminderServiceProvider.overrideWithValue(FakeReminderService()),
         ],
         child: MaterialApp.router(
           theme: PrivateCycleTheme.light(),

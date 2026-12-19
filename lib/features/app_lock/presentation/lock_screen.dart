@@ -154,6 +154,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
       // A real failure to close stops the erase before anything is deleted.
       await db?.closeConnection();
       await ref.read(dataDeletionServiceProvider).deleteEverything();
+      await ref.read(reminderServiceProvider).disable();
       // The lock must really be gone before we say so.
       await lock.remove();
     } catch (_) {

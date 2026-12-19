@@ -22,6 +22,7 @@ import '../services/backup/data_transfer_service.dart';
 import '../services/backup/user_file_access.dart';
 import '../services/predictions/cycle_notes_service.dart';
 import '../services/predictions/cycle_stats_service.dart';
+import '../services/notifications/reminder_service.dart';
 import '../services/predictions/history_review_service.dart';
 import '../services/predictions/personal_patterns_service.dart';
 import '../services/predictions/prediction_service.dart';
@@ -76,6 +77,11 @@ final biometricAuthProvider = Provider<BiometricAuth>((ref) {
 final appLockServiceProvider = Provider<AppLockService>((ref) {
   return AppLockService(store: ref.watch(appLockStoreProvider));
 });
+
+/// The optional daily check-in reminder (off unless the person turns it on).
+final reminderServiceProvider = Provider<ReminderService>(
+  (ref) => LocalReminderService(),
+);
 
 final dataDeletionServiceProvider = Provider<DataDeletionService>((ref) {
   return DataDeletionService(
