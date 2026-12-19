@@ -55,3 +55,15 @@ green (#647663) accents and pale rose (#F2D4DC) highlights. Left: the words 'Pri
 design.' in a clean rounded sans-serif, with a smaller line 'No account. No ads. Stays on
 your phone.' Right: three simplified phone silhouettes showing calm pastel app screens.
 Minimal, calm, trustworthy. No brown, no cartoon blood, no stock photos."
+
+
+## What has been made (December 2026)
+- App icon: sage tile, cream moon with a keyhole, a thin cycle ring with one rose
+  marker. Android adaptive (with themed monochrome) and iOS sizes are in the app;
+  store copies are in `docs/store-assets/`.
+- Google Play: six 1080x1920 screenshots in `docs/store-assets/play-screenshots/`
+  and the 1024x500 feature graphic. Regenerate with
+  `tool/brand/generate_icons_test.dart` and `tool/brand/generate_store_test.dart`.
+- App Store screenshots are NOT made. Apple rejects Android devices and Android UI
+  in screenshots, so they must be captured from the iOS app on an iPhone or the
+  Simulator (6.9 inch, 1320x2868), then framed the same way.

@@ -82,6 +82,18 @@ irregular cycles, teenagers, PCOS, perimenopause or hormonal contraception.
 It is one check, not a clinical validation, and the app still states no
 accuracy figure.
 
+### Why there is no downloaded or neural model
+
+A search for a ready-made open cycle-prediction model found only unvalidated
+hobby models (for example a small LSTM on Hugging Face with no published
+accuracy) and papers without released weights. The strongest published work,
+Li et al. 2021 (a hierarchical model trained on Clue data), is the same kind of
+model FlowSafe already uses: a population prior that gives way to a person's
+own history. A neural network would add size and opacity and, with the handful
+of cycles most people have, would not beat this. If a validated, permissively
+licensed model appears, it can be dropped in behind `PopulationCycleModel` and
+checked with `tool/model/validate_on_csv_test.dart` first.
+
 ## Cycle notes
 
 [cycle_notes_service.dart](../lib/services/predictions/cycle_notes_service.dart)
