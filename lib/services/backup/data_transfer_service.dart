@@ -212,9 +212,9 @@ class DataTransferService {
       // Merge treats the same symptom on the same day as one, whatever its id.
       newSymptoms: {
         for (final s in incoming.symptomLogs)
-          if (!deviceSymptomIds.contains(s.id) &&
-              !deviceSlots.contains(slot(s)))
-            slot(s),
+          // Same rule as merge: only the day and kind decide, so an id that
+          // happens to be reused for another day still counts as new.
+          if (!deviceSlots.contains(slot(s))) slot(s),
       }.length,
       deviceOnlySymptoms: device.symptomLogs
           .where((s) => !backupSymptomIds.contains(s.id))
