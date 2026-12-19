@@ -210,13 +210,12 @@ class DataTransferService {
         device.settings.notificationPrivacyMode;
     return RestorePreview(
       // Merge treats the same symptom on the same day as one, whatever its id.
-      newSymptoms: incoming.symptomLogs
-          .where(
-            (s) =>
-                !deviceSymptomIds.contains(s.id) &&
-                !deviceSlots.contains(slot(s)),
-          )
-          .length,
+      newSymptoms: {
+        for (final s in incoming.symptomLogs)
+          if (!deviceSymptomIds.contains(s.id) &&
+              !deviceSlots.contains(slot(s)))
+            slot(s),
+      }.length,
       deviceOnlySymptoms: device.symptomLogs
           .where((s) => !backupSymptomIds.contains(s.id))
           .length,
@@ -279,7 +278,8 @@ class DataTransferService {
         for (final s in incoming.symptomLogs) {
           final key =
               '${DateUtilsLocal.dateOnly(s.date).toIso8601String()}|${s.symptomId}';
-          if (seen.add(key)) await _insertSymptom(s);
+          // An undo must put back every row exactly, duplicates included.
+          if (exactSettings || seen.add(key)) await _insertSymptom(s);
         }
         changed = incoming.dayLogs.length;
         await _db.settingsDao.upsertSingleton(

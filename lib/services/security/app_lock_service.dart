@@ -168,7 +168,12 @@ class SecureAppLockStore implements AppLockStore {
       // Only a first setup can be rolled back. Updating an existing PIN
       // (attempt counts, biometric choice) must never remove it.
       final hadRecord = await _storage.read(key: keyName) != null;
+      final hadMarker =
+          await _storage.read(key: '$keyName$_markerSuffix') != null;
       await _storage.write(key: keyName, value: record.encode());
+      // An existing lock already has its marker, so changing the PIN or an
+      // attempt count never depends on writing it again.
+      if (hadMarker) return;
       try {
         await _storage.write(key: '$keyName$_markerSuffix', value: '1');
       } catch (_) {

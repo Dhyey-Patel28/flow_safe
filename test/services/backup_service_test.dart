@@ -409,6 +409,28 @@ void main() {
       expect((await transfer.readSnapshot()).symptomLogs.length, 1);
     });
 
+    test('undo puts back duplicate symptom rows exactly', () async {
+      final device = await transfer.readSnapshot();
+      final original = DataSnapshot(
+        exportedAt: device.exportedAt,
+        settings: device.settings,
+        dayLogs: device.dayLogs,
+        symptomLogs: [
+          for (final e in [('a', 1, 'first'), ('b', 3, 'second')])
+            SymptomLog(
+              id: e.$1,
+              date: DateTime(2026, 3, 1),
+              symptomId: 'cramps',
+              severity: e.$2,
+              note: e.$3,
+            ),
+        ],
+      );
+      await transfer.apply(original, RestoreMode.replace, exactSettings: true);
+      final after = (await transfer.readSnapshot()).symptomLogs;
+      expect(after.map((s) => s.note).toSet(), {'first', 'second'});
+    });
+
     test('symptom-only differences are not called identical', () async {
       final device = await transfer.readSnapshot();
       final backup = DataSnapshot(
