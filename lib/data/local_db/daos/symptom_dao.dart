@@ -25,6 +25,12 @@ class SymptomDao extends DatabaseAccessor<AppDatabase> with _$SymptomDaoMixin {
     return into(symptomLogs).insert(entry);
   }
 
+  Future<int> setSeverity(String id, int severity) {
+    return (update(symptomLogs)..where((t) => t.id.equals(id))).write(
+      SymptomLogsCompanion(severity: Value(severity)),
+    );
+  }
+
   Future<int> deleteById(String id) {
     return (delete(symptomLogs)..where((t) => t.id.equals(id))).go();
   }

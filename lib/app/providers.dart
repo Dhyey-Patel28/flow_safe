@@ -22,6 +22,7 @@ import '../services/backup/data_transfer_service.dart';
 import '../services/backup/user_file_access.dart';
 import '../services/predictions/cycle_notes_service.dart';
 import '../services/predictions/cycle_stats_service.dart';
+import '../services/predictions/history_review_service.dart';
 import '../services/predictions/personal_patterns_service.dart';
 import '../services/predictions/prediction_service.dart';
 import '../services/predictions/track_record_service.dart';
@@ -349,6 +350,12 @@ final todayRecommendationProvider = Provider<Recommendation?>((ref) {
     periodInProgress: inProgress,
     nextStartIn: nextIn,
   );
+});
+
+/// Long stretches between logged period starts, so they can be explained.
+final historyGapsProvider = Provider<AsyncValue<List<HistoryGap>>>((ref) {
+  final logs = ref.watch(pastCycleLogsProvider);
+  return logs.whenData((l) => const HistoryReviewService().gaps(l));
 });
 
 /// Day number within the current cycle (1-based), or `null` if no period has

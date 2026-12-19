@@ -1,5 +1,6 @@
 import 'package:flow_safe/data/models/cycle_day_log.dart';
 import 'package:flow_safe/data/models/flow_level.dart';
+import 'package:flow_safe/data/models/symptom_log.dart';
 import 'package:flow_safe/features/calendar/presentation/history_screen.dart';
 import 'package:flow_safe/app/providers.dart';
 import 'package:flutter/material.dart';
@@ -19,6 +20,16 @@ void main() {
       ProviderScope(
         overrides: [
           allCycleLogsProvider.overrideWith((ref) => Stream.value(logs)),
+          allSymptomLogsProvider.overrideWith(
+            (ref) => Stream.value([
+              SymptomLog(
+                id: 's',
+                date: DateTime(2024, 11, 4),
+                symptomId: 'cramps',
+                severity: 1,
+              ),
+            ]),
+          ),
         ],
         child: const MaterialApp(home: HistoryScreen()),
       ),
@@ -26,6 +37,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('May 2026'), findsOneWidget);
     expect(find.text('March 2025'), findsOneWidget);
+    // A day with only symptoms still appears.
+    expect(find.text('November 2024'), findsOneWidget);
+    expect(find.textContaining('Symptoms'), findsOneWidget);
 
     await tester.tap(find.text('2025'));
     await tester.pumpAndSettle();

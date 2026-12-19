@@ -44,7 +44,12 @@ class DriftSymptomRepository implements SymptomRepository {
       final existing = await _db.symptomDao.listForDate(day);
       final keep = <String>{};
       for (final row in existing) {
-        if (desired[row.symptomId] == row.severity && keep.add(row.symptomId)) {
+        final want = desired[row.symptomId];
+        if (want != null && keep.add(row.symptomId)) {
+          // Same symptom: change it in place so its id and note survive.
+          if (want != row.severity) {
+            await _db.symptomDao.setSeverity(row.id, want);
+          }
           continue;
         }
         await _db.symptomDao.deleteById(row.id);

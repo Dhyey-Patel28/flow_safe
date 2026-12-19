@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../app/flow_safe_colors.dart';
 import '../../../app/flow_safe_tokens.dart';
@@ -87,6 +88,7 @@ class InsightsScreen extends ConsumerWidget {
                     );
                   },
                 ),
+                const _GapsCard(),
                 const _PatternsCard(),
                 const _TrackRecordCard(),
                 const _CycleNotesCard(),
@@ -591,6 +593,54 @@ class _PatternsCard extends ConsumerWidget {
                   ),
                 ],
               ),
+      ),
+    );
+  }
+}
+
+/// Long gaps between logged periods, with what FlowSafe did about them.
+class _GapsCard extends ConsumerWidget {
+  const _GapsCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final gaps = ref.watch(historyGapsProvider).value;
+    if (gaps == null || gaps.isEmpty) return const SizedBox.shrink();
+    final fmt = DateFormat('d MMM y');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Insets.md),
+      child: FlowSafeSectionCard(
+        tone: FlowSafeSectionTone.lavender,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Long gaps in your history',
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: Insets.sm),
+            for (final g in gaps.take(3)) ...[
+              Text(
+                '${g.days} days between the starts on ${fmt.format(g.from)} '
+                'and ${fmt.format(g.to)}. Did a period go unlogged?',
+                style: theme.textTheme.bodyMedium,
+              ),
+              if (g.excludedFromEstimates)
+                Text(
+                  'This one is left out of your estimates.',
+                  style: theme.textTheme.bodySmall,
+                ),
+              const SizedBox(height: Insets.sm),
+            ],
+            Text(
+              'If a period is missing, add it from the Calendar. If it was a '
+              'real long cycle, nothing needs changing. A very long or '
+              'missing cycle is worth mentioning to a clinician.',
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        ),
       ),
     );
   }

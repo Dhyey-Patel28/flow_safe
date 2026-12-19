@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../app/flow_safe_tokens.dart';
 import '../../../app/providers.dart';
+import '../../../data/local_db/date_utils_local.dart';
 import '../../../data/models/cycle_day_log.dart';
 import '../../../widgets/flow_safe_app_bar.dart';
 import '../../../widgets/flow_safe_day_sheet.dart';
@@ -28,6 +29,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final logsAsync = ref.watch(allCycleLogsProvider);
+    final symptomDates = {
+      for (final s in ref.watch(allSymptomLogsProvider).value ?? const [])
+        DateUtilsLocal.dateOnly(s.date),
+    };
     return Scaffold(
       appBar: const FlowSafeAppBar(title: 'All logs'),
       body: logsAsync.when(
@@ -49,9 +54,23 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           ),
         ),
         data: (all) {
+          final logged = {
+            for (final l in all)
+              if (hasLoggedContent(l)) DateUtilsLocal.dateOnly(l.date),
+          };
           final logs = [
             for (final l in all)
               if (hasLoggedContent(l)) l,
+            // Days with only symptoms still belong in the history.
+            for (final d in symptomDates)
+              if (!logged.contains(d))
+                CycleDayLog(
+                  id: 'symptoms-$d',
+                  date: d,
+                  flowLevel: null,
+                  createdAt: d,
+                  updatedAt: d,
+                ),
           ]..sort((a, b) => b.date.compareTo(a.date));
           if (logs.isEmpty) {
             return const Center(
@@ -102,7 +121,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                     ],
                   ),
                 ),
-              ..._grouped(context, theme, shown),
+              ..._grouped(context, theme, shown, symptomDates),
             ],
           );
         },
@@ -114,6 +133,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     BuildContext context,
     ThemeData theme,
     List<CycleDayLog> logs,
+    Set<DateTime> symptomDates,
   ) {
     final out = <Widget>[];
     String? current;
@@ -139,6 +159,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
             level: log.flowLevel,
             hasNote: (log.note ?? '').isNotEmpty,
             hasPain: log.painLevel != null,
+            hasSymptoms: symptomDates.contains(
+              DateUtilsLocal.dateOnly(log.date),
+            ),
             onTap: () => FlowSafeDaySheet.show(context, date: log.date),
           ),
         ),

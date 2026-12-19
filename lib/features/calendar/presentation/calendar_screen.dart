@@ -9,6 +9,7 @@ import '../../../app/flow_safe_tokens.dart';
 import '../../../app/providers.dart';
 import '../../../data/local_db/date_utils_local.dart';
 import '../../../data/models/cycle_day_log.dart';
+import '../../../data/models/cycle_prediction.dart';
 import '../../../data/models/flow_level.dart';
 import '../../../widgets/flow_safe_app_bar.dart';
 import '../../../widgets/flow_safe_day_sheet.dart';
@@ -123,6 +124,22 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           orElse: () => const <int>{},
         );
 
+    // Estimated window days in this month. Display only: nothing is saved.
+    final outcome = ref.watch(predictionProvider).value;
+    final forecastDays = <int>{};
+    if (outcome is CyclePrediction &&
+        outcome.timing != PredictionTiming.pastWindow) {
+      for (
+        var d = outcome.windowStart;
+        !d.isAfter(outcome.windowEnd);
+        d = DateTime(d.year, d.month, d.day + 1)
+      ) {
+        if (d.year == _visibleMonth.year && d.month == _visibleMonth.month) {
+          forecastDays.add(d.day);
+        }
+      }
+    }
+
     final recentAsync = ref.watch(recentCycleLogsProvider(5));
 
     return Scaffold(
@@ -195,6 +212,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                         selectedDate: _selectedDate,
                         markersByDay: markersByDay,
                         symptomDays: symptomDays,
+                        forecastDays: forecastDays,
                         onDayTapped: _onDayTapped,
                       ),
                     ],
@@ -323,6 +341,7 @@ class _MonthGrid extends StatelessWidget {
     required this.selectedDate,
     required this.markersByDay,
     required this.symptomDays,
+    required this.forecastDays,
     required this.onDayTapped,
   });
 
@@ -334,6 +353,9 @@ class _MonthGrid extends StatelessWidget {
 
   /// Days of the visible month with at least one symptom.
   final Set<int> symptomDays;
+
+  /// Days inside the estimated next-period window (an estimate, not a log).
+  final Set<int> forecastDays;
   final ValueChanged<int> onDayTapped;
 
   bool _isToday(int day) {
@@ -383,6 +405,7 @@ class _MonthGrid extends StatelessWidget {
         final loggedOther =
             (log != null && level == null) || (hasSymptoms && level == null);
 
+        final inForecast = forecastDays.contains(day);
         final fmtted = DateFormat(
           'MMMM d',
         ).format(DateTime(visibleMonth.year, visibleMonth.month, day));
@@ -390,7 +413,9 @@ class _MonthGrid extends StatelessWidget {
         return Semantics(
           button: true,
           selected: isSelected,
-          label: calendarDayLabel(fmtted, log, hasSymptoms: hasSymptoms),
+          label:
+              '${calendarDayLabel(fmtted, log, hasSymptoms: hasSymptoms)}'
+              '${inForecast ? ', inside the estimated period window' : ''}',
           child: Material(
             color: Colors.transparent,
             child: InkWell(
@@ -414,6 +439,10 @@ class _MonthGrid extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? theme.colorScheme.primary
+                                : inForecast
+                                ? theme.colorScheme.primary.withValues(
+                                    alpha: 0.14,
+                                  )
                                 : null,
                             shape: BoxShape.circle,
                             border: !isSelected && isToday
@@ -519,6 +548,27 @@ class _FlowLegend extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
+              width: 12,
+              height: 12,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: theme.colorScheme.primary.withValues(alpha: 0.14),
+              ),
+            ),
+            const SizedBox(width: Insets.xs),
+            Text(
+              'Estimated window',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
               width: 8,
               height: 8,
               decoration: BoxDecoration(
@@ -590,6 +640,7 @@ class LogRow extends StatelessWidget {
     required this.hasNote,
     required this.hasPain,
     required this.onTap,
+    this.hasSymptoms = false,
   });
 
   final DateTime date;
@@ -598,6 +649,7 @@ class LogRow extends StatelessWidget {
   final FlowLevel? level;
   final bool hasNote;
   final bool hasPain;
+  final bool hasSymptoms;
   final VoidCallback onTap;
 
   @override
@@ -616,6 +668,7 @@ class LogRow extends StatelessWidget {
     final tags = <String>[
       level?.label ?? 'Flow not recorded',
       if (hasPain) 'Pain',
+      if (hasSymptoms) 'Symptoms',
       if (hasNote) 'Note',
     ];
 
