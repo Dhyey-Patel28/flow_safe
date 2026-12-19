@@ -1,7 +1,9 @@
 import 'dart:io' show Platform;
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// How Lumi feels. Each mood changes the eyes, mouth, cheeks and pose.
 enum LumiMood {
@@ -34,6 +36,7 @@ class Lumi extends StatefulWidget {
     this.mood = LumiMood.calm,
     this.size = 96,
     this.pulse = 0,
+    this.playful = false,
     this.semanticLabel,
   });
 
@@ -42,6 +45,10 @@ class Lumi extends StatefulWidget {
 
   /// Change this number to make Lumi bounce once (and sparkle if happy).
   final int pulse;
+
+  /// When true, Lumi reacts to touch: its eyes follow your finger, a tap
+  /// makes it giggle and hop, and dragging over it is petting.
+  final bool playful;
 
   final String? semanticLabel;
 
@@ -74,6 +81,8 @@ class _LumiState extends State<Lumi> with TickerProviderStateMixin {
   late _Face _from = _Face.of(widget.mood);
   late _Face _to = _Face.of(widget.mood);
   bool _reduced = false;
+  final ValueNotifier<Offset> _look = ValueNotifier(Offset.zero);
+  Timer? _calm;
 
   @override
   void didChangeDependencies() {
@@ -86,14 +95,34 @@ class _LumiState extends State<Lumi> with TickerProviderStateMixin {
     }
   }
 
+  void _show(LumiMood m) {
+    _from = _Face.lerp(_from, _to, _mood.value);
+    _to = _Face.of(m);
+    _reduced ? _mood.value = 1 : _mood.forward(from: 0);
+  }
+
+  void _lookAt(Offset local) {
+    final c = Offset(widget.size / 2, widget.size / 2);
+    final d = (local - c) / (widget.size / 2);
+    _look.value = Offset(d.dx.clamp(-1.0, 1.0), d.dy.clamp(-1.0, 1.0));
+  }
+
+  /// A tap or a stroke: giggle, hop, then settle back to the real mood.
+  void _play({bool hop = true}) {
+    HapticFeedback.selectionClick();
+    _show(LumiMood.happy);
+    if (hop && !_reduced) _bounce.forward(from: 0);
+    _calm?.cancel();
+    _calm = Timer(const Duration(milliseconds: 1500), () {
+      if (!mounted) return;
+      _show(widget.mood);
+    });
+  }
+
   @override
   void didUpdateWidget(Lumi old) {
     super.didUpdateWidget(old);
-    if (old.mood != widget.mood) {
-      _from = _Face.lerp(_from, _to, _mood.value);
-      _to = _Face.of(widget.mood);
-      _reduced ? _mood.value = 1 : _mood.forward(from: 0);
-    }
+    if (old.mood != widget.mood) _show(widget.mood);
     if (old.pulse != widget.pulse && !_reduced) {
       _bounce.forward(from: 0);
     }
@@ -101,6 +130,8 @@ class _LumiState extends State<Lumi> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _calm?.cancel();
+    _look.dispose();
     _idle.dispose();
     _bounce.dispose();
     _mood.dispose();
@@ -120,13 +151,33 @@ class _LumiState extends State<Lumi> with TickerProviderStateMixin {
             from: () => _from,
             to: () => _to,
             moodName: widget.mood,
+            look: _look,
           ),
         ),
       ),
     );
+    Widget out = body;
+    if (widget.playful) {
+      out = MouseRegion(
+        onHover: (e) => _lookAt(e.localPosition),
+        onExit: (_) => _look.value = Offset.zero,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (d) => _lookAt(d.localPosition),
+          onTap: _play,
+          onPanUpdate: (d) {
+            _lookAt(d.localPosition);
+            if (_calm == null || !_calm!.isActive) _play(hop: false);
+          },
+          onPanEnd: (_) => _look.value = Offset.zero,
+          onTapUp: (_) => _look.value = Offset.zero,
+          child: body,
+        ),
+      );
+    }
     final label = widget.semanticLabel;
-    if (label == null) return ExcludeSemantics(child: body);
-    return Semantics(label: label, image: true, child: body);
+    if (label == null) return ExcludeSemantics(child: out);
+    return Semantics(label: label, image: true, child: out);
   }
 }
 
@@ -222,11 +273,13 @@ class _Face {
   static double ui(double a, double b, double t) => a + (b - a) * t;
 }
 
-const _ink = Color(0xFF3B4B3A);
-const _sage = Color(0xFF647663);
-const _leaf = Color(0xFF86A084);
-const _rose = Color(0xFFF0B7C4);
-const _hand = Color(0xFF9DB59B);
+const _ink = Color(0xFF34443A);
+const _sage = Color(0xFF5F7A5E);
+const _leaf = Color(0xFF8DBB8A);
+const _rose = Color(0xFFF4A9BC);
+const _mintHi = Color(0xFFF6FDF1);
+const _mintLo = Color(0xFFBFE0BB);
+const _limb = Color(0xFFA9D0A5);
 
 class _LumiPainter extends CustomPainter {
   _LumiPainter({
@@ -236,35 +289,37 @@ class _LumiPainter extends CustomPainter {
     required this.from,
     required this.to,
     required this.moodName,
-  }) : super(repaint: Listenable.merge([idle, bounce, mood]));
+    required this.look,
+  }) : super(repaint: Listenable.merge([idle, bounce, mood, look]));
 
   final AnimationController idle, bounce, mood;
   final _Face Function() from, to;
   final LumiMood moodName;
+  final ValueNotifier<Offset> look;
 
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.width;
     final face = _Face.lerp(from(), to(), Curves.easeOut.transform(mood.value));
-    // A resting pose that still looks alive when nothing is animating.
     final t = idle.isAnimating || idle.value > 0 ? idle.value : 0.12;
     final b = bounce.value;
     final bouncing = bounce.isAnimating;
 
     final breathe = math.sin(t * 2 * math.pi) * 0.022;
-    final hop = bouncing ? math.sin(b * math.pi) * 0.13 * (1 - b * 0.4) : 0.0;
-    final squash = bouncing ? math.sin(b * math.pi * 2) * 0.05 * (1 - b) : 0.0;
+    final hop = bouncing ? math.sin(b * math.pi) * 0.14 * (1 - b * 0.4) : 0.0;
+    final squash = bouncing ? math.sin(b * math.pi * 2) * 0.06 * (1 - b) : 0.0;
     final blinkPhase = (t - 0.62) / 0.05;
     final blink = blinkPhase > 0 && blinkPhase < 1
         ? math.sin(blinkPhase * math.pi)
         : 0.0;
+    final gaze = look.value;
 
     // Ground shadow.
     canvas.drawOval(
       Rect.fromCenter(
-        center: Offset(s * 0.5, s * 0.905),
-        width: s * (0.50 - hop * 0.5),
-        height: s * 0.07,
+        center: Offset(s * 0.5, s * 0.935),
+        width: s * (0.56 - hop * 0.6),
+        height: s * 0.065,
       ),
       Paint()
         ..color = const Color(0x1F233023)
@@ -272,31 +327,44 @@ class _LumiPainter extends CustomPainter {
     );
 
     canvas.save();
-    canvas.translate(s * 0.5, s * 0.88 - hop * s);
-    canvas.rotate(face.tilt);
+    canvas.translate(s * 0.5, s * 0.92 - hop * s);
+    canvas.rotate(face.tilt + gaze.dx * 0.05);
     canvas.scale(1 + breathe * -0.5 - squash, 1 + breathe + squash);
-    canvas.translate(-s * 0.5, -s * 0.88);
+    canvas.translate(-s * 0.5, -s * 0.92);
 
     final cx = s * 0.5;
-    final cy = s * 0.60;
-    final rx = s * 0.315;
-    final ry = s * 0.285;
+    final cy = s * 0.58;
+    final rx = s * 0.36;
+    final ry = s * 0.31;
 
-    // Waving arm (behind the body edge).
-    if (face.wave > 0.01) {
-      final w = math.sin(t * 2 * math.pi * 6) * 0.5 + 0.5;
-      final hand = Offset(cx + rx + s * 0.07, cy - ry * 0.55 - w * s * 0.07);
-      final arm = Paint()
-        ..color = _hand
-        ..strokeWidth = s * 0.075
-        ..strokeCap = StrokeCap.round
-        ..style = PaintingStyle.stroke;
-      canvas.drawLine(Offset(cx + rx * 0.82, cy - ry * 0.1), hand, arm);
-      canvas.drawCircle(hand, s * 0.058, Paint()..color = _hand);
-      canvas.drawCircle(
-        hand.translate(-s * 0.016, -s * 0.018),
-        s * 0.016,
-        Paint()..color = Colors.white.withValues(alpha: 0.45),
+    // Feet.
+    for (final dx in [-1.0, 1.0]) {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(cx + dx * rx * 0.42, cy + ry * 0.97),
+          width: s * 0.16,
+          height: s * 0.085,
+        ),
+        Paint()..color = _limb,
+      );
+    }
+
+    // Arms: little nubs at the sides; one waves.
+    final w = math.sin(t * 2 * math.pi * 6) * 0.5 + 0.5;
+    for (final side in [-1.0, 1.0]) {
+      final raised = side > 0 ? face.wave : 0.0;
+      final base = Offset(cx + side * rx * 0.93, cy + ry * 0.18);
+      final tip = Offset(
+        cx + side * (rx + s * (0.035 + 0.03 * raised)),
+        cy + ry * (0.28 - 0.62 * raised) - raised * w * s * 0.045,
+      );
+      canvas.drawLine(
+        base,
+        tip,
+        Paint()
+          ..color = _limb
+          ..strokeWidth = s * 0.085
+          ..strokeCap = StrokeCap.round,
       );
     }
 
@@ -312,124 +380,124 @@ class _LumiPainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFFFFFFF), Color(0xFFD9E7D3)],
+          colors: [_mintHi, _mintLo],
         ).createShader(bodyRect),
     );
     canvas.drawOval(
       bodyRect,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = s * 0.014
-        ..color = _leaf.withValues(alpha: 0.85),
+        ..strokeWidth = s * 0.016
+        ..color = _leaf,
     );
-    // A soft highlight.
     canvas.drawOval(
       Rect.fromCenter(
-        center: Offset(cx - rx * 0.42, cy - ry * 0.5),
-        width: rx * 0.5,
-        height: ry * 0.28,
+        center: Offset(cx - rx * 0.45, cy - ry * 0.55),
+        width: rx * 0.42,
+        height: ry * 0.22,
       ),
-      Paint()..color = const Color(0x99FFFFFF),
+      Paint()..color = const Color(0xB3FFFFFF),
     );
 
     // Cheeks.
-    final cheek = Paint()..color = _rose.withValues(alpha: 0.75 * face.cheeks);
+    final cheek = Paint()..color = _rose.withValues(alpha: 0.8 * face.cheeks);
     for (final dx in [-1.0, 1.0]) {
       canvas.drawOval(
         Rect.fromCenter(
-          center: Offset(cx + dx * rx * 0.62, cy + ry * 0.22),
-          width: s * 0.105,
-          height: s * 0.068,
+          center: Offset(cx + dx * rx * 0.66, cy + ry * 0.30),
+          width: s * 0.115,
+          height: s * 0.07,
         ),
         cheek,
       );
     }
 
-    // Eyes.
-    final eyeY = cy - ry * 0.02;
-    final eyeDx = rx * 0.36;
+    // Eyes: big and glossy.
+    final eyeY = cy + ry * 0.02;
+    final eyeDx = rx * 0.37;
     final open = (face.eyeOpen * (1 - blink)).clamp(0.0, 1.3);
-    final eyePaint = Paint()..color = _ink;
     for (final dx in [-1.0, 1.0]) {
       final ex = cx + dx * eyeDx;
       if (face.happyEyes > 0.02) {
         final arc = Path()
-          ..moveTo(ex - s * 0.04, eyeY + s * 0.012)
+          ..moveTo(ex - s * 0.05, eyeY + s * 0.02)
           ..quadraticBezierTo(
             ex,
-            eyeY - s * 0.05,
-            ex + s * 0.04,
-            eyeY + s * 0.012,
+            eyeY - s * 0.07,
+            ex + s * 0.05,
+            eyeY + s * 0.02,
           );
         canvas.drawPath(
           arc,
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeCap = StrokeCap.round
-            ..strokeWidth = s * 0.02
+            ..strokeWidth = s * 0.026
             ..color = _ink.withValues(alpha: face.happyEyes),
         );
       }
-      if (face.happyEyes < 0.98 && face.hands < 0.9) {
-        final a = (1 - face.happyEyes) * (1 - face.hands);
-        final h = s * 0.052 * open.clamp(0.08, 1.3);
+      final a = (1 - face.happyEyes) * (1 - face.hands);
+      if (a > 0.02) {
         if (face.sleepy > 0.5) {
           canvas.drawLine(
-            Offset(ex - s * 0.03, eyeY),
-            Offset(ex + s * 0.03, eyeY),
+            Offset(ex - s * 0.04, eyeY),
+            Offset(ex + s * 0.04, eyeY),
             Paint()
               ..strokeCap = StrokeCap.round
-              ..strokeWidth = s * 0.018
+              ..strokeWidth = s * 0.024
               ..color = _ink.withValues(alpha: a),
           );
         } else {
-          canvas.drawOval(
-            Rect.fromCenter(
-              center: Offset(ex, eyeY),
-              width: s * 0.05,
-              height: h,
-            ),
-            eyePaint..color = _ink.withValues(alpha: a),
+          final h = s * 0.125 * open.clamp(0.08, 1.3);
+          final c = Offset(
+            ex + gaze.dx * s * 0.018,
+            eyeY + gaze.dy * s * 0.014,
           );
-          // A tiny catch-light.
-          if (open > 0.5) {
+          canvas.drawOval(
+            Rect.fromCenter(center: c, width: s * 0.09, height: h),
+            Paint()..color = _ink.withValues(alpha: a),
+          );
+          if (open > 0.45) {
             canvas.drawCircle(
-              Offset(ex + s * 0.009, eyeY - h * 0.2),
-              s * 0.01,
+              c.translate(s * 0.012, -h * 0.24),
+              s * 0.017,
               Paint()..color = Colors.white.withValues(alpha: a),
+            );
+            canvas.drawCircle(
+              c.translate(-s * 0.014, h * 0.2),
+              s * 0.008,
+              Paint()..color = Colors.white.withValues(alpha: a * 0.8),
             );
           }
         }
       }
     }
 
-    // Mouth.
-    final my = cy + ry * 0.30;
+    // Mouth: a tiny smile, or an open one when delighted.
+    final my = cy + ry * 0.34;
     final smile = face.smile;
-    final mouth = Path()
-      ..moveTo(cx - s * 0.04, my)
-      ..quadraticBezierTo(
-        cx,
-        my + s * (0.01 + 0.045 * smile),
-        cx + s * 0.04,
-        my,
-      );
     canvas.drawPath(
-      mouth,
+      Path()
+        ..moveTo(cx - s * 0.04, my)
+        ..quadraticBezierTo(
+          cx,
+          my + s * (0.01 + 0.05 * smile),
+          cx + s * 0.04,
+          my,
+        ),
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
-        ..strokeWidth = s * 0.018
+        ..strokeWidth = s * 0.02
         ..color = _ink,
     );
     if (face.happyEyes > 0.5) {
-      // An open smile.
       canvas.drawPath(
         Path()
-          ..moveTo(cx - s * 0.04, my)
-          ..quadraticBezierTo(cx, my + s * 0.07, cx + s * 0.04, my)
+          ..moveTo(cx - s * 0.045, my)
+          ..quadraticBezierTo(cx, my + s * 0.09, cx + s * 0.045, my)
           ..close(),
-        Paint()..color = _rose.withValues(alpha: 0.9 * face.happyEyes),
+        Paint()..color = _rose.withValues(alpha: face.happyEyes),
       );
     }
 
@@ -438,27 +506,26 @@ class _LumiPainter extends CustomPainter {
     canvas.save();
     canvas.translate(cx, cy - ry + s * 0.012);
     canvas.rotate(sway);
-    final stem = Path()
-      ..moveTo(0, 0)
-      ..quadraticBezierTo(s * 0.012, -s * 0.07, 0, -s * 0.12);
     canvas.drawPath(
-      stem,
+      Path()
+        ..moveTo(0, 0)
+        ..quadraticBezierTo(s * 0.012, -s * 0.07, 0, -s * 0.12),
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
-        ..strokeWidth = s * 0.02
+        ..strokeWidth = s * 0.022
         ..color = _sage,
     );
     for (final side in [-1.0, 1.0]) {
       final leaf = Path()
         ..moveTo(0, -s * 0.105)
         ..quadraticBezierTo(
-          side * s * 0.09,
-          -s * 0.17,
-          side * s * 0.11,
-          -s * 0.095,
+          side * s * 0.1,
+          -s * 0.19,
+          side * s * 0.125,
+          -s * 0.1,
         )
-        ..quadraticBezierTo(side * s * 0.05, -s * 0.07, 0, -s * 0.105);
+        ..quadraticBezierTo(side * s * 0.055, -s * 0.07, 0, -s * 0.105);
       canvas.drawPath(leaf, Paint()..color = side < 0 ? _leaf : _sage);
     }
     canvas.restore();
@@ -466,73 +533,75 @@ class _LumiPainter extends CustomPainter {
     // Hands over the eyes.
     if (face.hands > 0.01) {
       final lift = Curves.easeOutBack.transform(face.hands.clamp(0.0, 1.0));
-      final y = eyeY + (1 - lift) * s * 0.28;
+      final y = eyeY + (1 - lift) * s * 0.3;
       for (final dx in [-1.0, 1.0]) {
-        final c = Offset(cx + dx * eyeDx * 1.12, y + s * 0.012);
-        canvas.save();
-        canvas.translate(c.dx, c.dy);
-        canvas.rotate(dx * 0.22);
-        final paw = Rect.fromCenter(
-          center: Offset.zero,
-          width: s * 0.17,
-          height: s * 0.125,
-        );
-        canvas.drawOval(paw, Paint()..color = _hand);
-        canvas.drawOval(
-          paw,
+        final c = Offset(cx + dx * eyeDx * 1.1, y + s * 0.01);
+        canvas.drawCircle(c, s * 0.085, Paint()..color = _limb);
+        canvas.drawCircle(
+          c,
+          s * 0.085,
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = s * 0.012
-            ..color = _sage.withValues(alpha: 0.5),
+            ..color = _leaf,
         );
-        // Two little finger lines.
-        for (final f in [-0.022, 0.022]) {
-          canvas.drawLine(
-            Offset(s * f, -s * 0.044),
-            Offset(s * f, -s * 0.012),
-            Paint()
-              ..strokeCap = StrokeCap.round
-              ..strokeWidth = s * 0.009
-              ..color = _sage.withValues(alpha: 0.55),
-          );
-        }
         canvas.drawCircle(
-          Offset(-s * 0.04, -s * 0.022),
-          s * 0.014,
-          Paint()..color = Colors.white.withValues(alpha: 0.5),
+          c.translate(-s * 0.025, -s * 0.03),
+          s * 0.02,
+          Paint()..color = Colors.white.withValues(alpha: 0.55),
         );
-        canvas.restore();
       }
     }
     canvas.restore();
 
-    // Sleepy "z".
     if (face.sleepy > 0.5) {
       final zt = (t * 2) % 1;
       _drawZ(
         canvas,
-        Offset(s * 0.80, s * (0.30 - zt * 0.08)),
+        Offset(s * 0.82, s * (0.30 - zt * 0.08)),
         s * 0.07,
         1 - zt,
       );
     }
 
-    // Sparkles when delighted.
+    // Hearts and sparkles when delighted.
     if (bouncing && face.happyEyes > 0.3) {
       final fade = (1 - b).clamp(0.0, 1.0);
-      for (final p in const [
-        Offset(0.14, 0.34),
-        Offset(0.88, 0.30),
-        Offset(0.80, 0.10),
-      ]) {
-        _drawStar(
-          canvas,
-          Offset(s * p.dx, s * (p.dy - b * 0.06)),
-          s * 0.05 * (0.6 + 0.4 * math.sin(b * math.pi)),
-          fade,
-        );
+      const spots = [
+        Offset(0.12, 0.36),
+        Offset(0.88, 0.32),
+        Offset(0.78, 0.12),
+      ];
+      for (var i = 0; i < spots.length; i++) {
+        final o = Offset(s * spots[i].dx, s * (spots[i].dy - b * 0.1));
+        final r = s * 0.05 * (0.6 + 0.4 * math.sin(b * math.pi));
+        i == 1
+            ? _drawStar(canvas, o, r, fade)
+            : _drawHeart(canvas, o, r * 1.3, fade);
       }
     }
+  }
+
+  void _drawHeart(Canvas c, Offset o, double r, double a) {
+    final p = Path()
+      ..moveTo(o.dx, o.dy + r)
+      ..cubicTo(
+        o.dx - r * 1.6,
+        o.dy - r * 0.2,
+        o.dx - r * 0.6,
+        o.dy - r * 1.3,
+        o.dx,
+        o.dy - r * 0.4,
+      )
+      ..cubicTo(
+        o.dx + r * 0.6,
+        o.dy - r * 1.3,
+        o.dx + r * 1.6,
+        o.dy - r * 0.2,
+        o.dx,
+        o.dy + r,
+      );
+    c.drawPath(p, Paint()..color = _rose.withValues(alpha: a));
   }
 
   void _drawStar(Canvas c, Offset o, double r, double a) {
@@ -544,17 +613,19 @@ class _LumiPainter extends CustomPainter {
       i == 0 ? p.moveTo(pt.dx, pt.dy) : p.lineTo(pt.dx, pt.dy);
     }
     p.close();
-    c.drawPath(p, Paint()..color = _rose.withValues(alpha: 0.95 * a));
+    c.drawPath(
+      p,
+      Paint()..color = const Color(0xFFF6C96B).withValues(alpha: a),
+    );
   }
 
   void _drawZ(Canvas c, Offset o, double r, double a) {
-    final p = Path()
-      ..moveTo(o.dx - r, o.dy - r)
-      ..lineTo(o.dx + r, o.dy - r)
-      ..lineTo(o.dx - r, o.dy + r)
-      ..lineTo(o.dx + r, o.dy + r);
     c.drawPath(
-      p,
+      Path()
+        ..moveTo(o.dx - r, o.dy - r)
+        ..lineTo(o.dx + r, o.dy - r)
+        ..lineTo(o.dx - r, o.dy + r)
+        ..lineTo(o.dx + r, o.dy + r),
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round

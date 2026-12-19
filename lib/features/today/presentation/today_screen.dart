@@ -164,10 +164,15 @@ class _CycleDayHero extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final hasDay = cycleDay != null;
 
-    // Lumi peeks over the top edge of the card, behind it.
+    // Lumi lives in the card, in plain view, and can be played with.
     final room = MediaQuery.textScalerOf(context).scale(1) <= 1.3;
-    final card = Container(
-      padding: const EdgeInsets.all(Insets.xl),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        Insets.xl,
+        Insets.lg,
+        Insets.lg,
+        Insets.md,
+      ),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -238,20 +243,9 @@ class _CycleDayHero extends StatelessWidget {
               ],
             ),
           ),
+          if (room) Lumi(mood: mood, size: 92, pulse: pulse, playful: true),
         ],
       ),
-    );
-    if (!room) return card;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(
-          right: 22,
-          top: -24,
-          child: Lumi(mood: mood, size: 108, pulse: pulse),
-        ),
-        Padding(padding: const EdgeInsets.only(top: 44), child: card),
-      ],
     );
   }
 }

@@ -10,6 +10,7 @@ Widget _host(Widget child, {bool reduce = false}) => MaterialApp(
 );
 
 void main() {
+  _playful();
   tearDown(() => Lumi.idleMotionOverride = null);
 
   testWidgets(
@@ -53,5 +54,20 @@ void main() {
     expect(tester.hasRunningAnimations, isTrue);
     await tester.pumpAndSettle();
     expect(tester.hasRunningAnimations, isFalse);
+  });
+}
+
+void _playful() {
+  testWidgets('a playful Lumi giggles when tapped, then settles', (
+    tester,
+  ) async {
+    Lumi.idleMotionOverride = false;
+    await tester.pumpWidget(_host(const Lumi(playful: true, size: 120)));
+    await tester.tap(find.byType(Lumi));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.hasRunningAnimations, isTrue);
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(tester.hasRunningAnimations, isFalse);
+    Lumi.idleMotionOverride = null;
   });
 }
