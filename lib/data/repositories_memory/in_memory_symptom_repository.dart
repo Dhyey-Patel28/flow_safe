@@ -31,6 +31,30 @@ class InMemorySymptomRepository implements SymptomRepository {
   }
 
   @override
+  Stream<List<SymptomLog>> watchAll() async* {
+    yield List.unmodifiable(_logs);
+    yield* _changes.stream.map((_) => List<SymptomLog>.unmodifiable(_logs));
+  }
+
+  @override
+  Future<void> replaceForDate(DateTime date, Map<String, int> desired) async {
+    final key = DateUtilsLocal.dateOnly(date);
+    _logs.removeWhere((s) => DateUtilsLocal.dateOnly(s.date) == key);
+    var i = 0;
+    for (final e in desired.entries) {
+      _logs.add(
+        SymptomLog(
+          id: 'mem-${key.toIso8601String()}-${i++}',
+          date: key,
+          symptomId: e.key,
+          severity: e.value,
+        ),
+      );
+    }
+    _emit();
+  }
+
+  @override
   Future<List<SymptomLog>> listForDate(DateTime date) async => _forDate(date);
 
   @override

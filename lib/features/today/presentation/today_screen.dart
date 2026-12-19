@@ -14,6 +14,7 @@ import '../../../data/models/cycle_day_log.dart';
 import '../../../data/models/cycle_prediction.dart';
 import '../../../data/models/flow_level.dart';
 import '../../../services/predictions/population_model.dart';
+import '../../../services/predictions/personal_patterns_service.dart';
 import '../../../services/predictions/prediction_service.dart';
 import '../../../widgets/flow_safe_app_bar.dart';
 import '../../../widgets/flow_safe_day_sheet.dart';
@@ -100,6 +101,10 @@ class TodayScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: Insets.xl),
                 _PredictionStrip(prediction: predictionAsync),
+                if (ref.watch(todayRecommendationProvider) case final tip?) ...[
+                  const SizedBox(height: Insets.md),
+                  _TipCard(tip: tip),
+                ],
                 const SizedBox(height: Insets.lg),
               ],
             ),
@@ -673,6 +678,39 @@ class _PredictionBody extends StatelessWidget {
                 ),
         ),
       ],
+    );
+  }
+}
+
+/// A gentle suggestion from this person's own history, with its evidence one
+/// tap away. Never medical advice.
+class _TipCard extends StatelessWidget {
+  const _TipCard({required this.tip});
+
+  final Recommendation tip;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return FlowSafeSectionCard(
+      tone: FlowSafeSectionTone.lavender,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.lightbulb_outline_rounded),
+          const SizedBox(width: Insets.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(tip.text, style: theme.textTheme.bodyMedium),
+                const SizedBox(height: Insets.xs),
+                Text(tip.because, style: theme.textTheme.bodySmall),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

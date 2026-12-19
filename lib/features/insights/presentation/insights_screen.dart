@@ -87,6 +87,7 @@ class InsightsScreen extends ConsumerWidget {
                     );
                   },
                 ),
+                const _PatternsCard(),
                 const _TrackRecordCard(),
                 const _CycleNotesCard(),
                 const SizedBox(height: Insets.md),
@@ -545,6 +546,51 @@ class _ModelInfoCard extends StatelessWidget {
         'been measured, so treat every window as a rough guide. It never '
         'connects to the internet.',
         style: theme.textTheme.bodyMedium,
+      ),
+    );
+  }
+}
+
+/// Repeating patterns in the person's own logs, each with the count behind it.
+class _PatternsCard extends ConsumerWidget {
+  const _PatternsCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final patterns = ref.watch(personalPatternsProvider).value;
+    if (patterns == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Insets.md),
+      child: FlowSafeExpandableCard(
+        icon: Icons.insights_rounded,
+        title: 'Patterns in your logs',
+        summary: Text(
+          patterns.isEmpty
+              ? 'Nothing repeats clearly yet. After a few more logged periods, '
+                    'FlowSafe can point out things like the days your flow is '
+                    'usually heaviest. It only counts what you actually logged.'
+              : patterns.first.headline,
+          style: theme.textTheme.bodyMedium,
+        ),
+        details: patterns.isEmpty
+            ? const SizedBox.shrink()
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final p in patterns) ...[
+                    Text(p.headline, style: theme.textTheme.titleSmall),
+                    const SizedBox(height: 2),
+                    Text(p.evidence, style: theme.textTheme.bodyMedium),
+                    const SizedBox(height: Insets.md),
+                  ],
+                  Text(
+                    'These are repeats in your own history, not predictions or '
+                    'medical advice. Days you did not log are never counted.',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
       ),
     );
   }

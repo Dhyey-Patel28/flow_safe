@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart' show Value;
+import 'package:uuid/uuid.dart';
 
 import '../local_db/app_database.dart';
 import '../local_db/date_utils_local.dart';
@@ -7,7 +8,13 @@ import '../models/symptom_log.dart';
 abstract class SymptomRepository {
   Stream<List<SymptomLog>> watchForDate(DateTime date);
 
+  Stream<List<SymptomLog>> watchAll();
+
   Future<List<SymptomLog>> listForDate(DateTime date);
+
+  /// Makes the day's symptoms exactly [desired] (symptom id to severity),
+  /// keeping unchanged entries as they are.
+  Future<void> replaceForDate(DateTime date, Map<String, int> desired);
 
   Future<void> add(SymptomLog log);
 
@@ -24,6 +31,36 @@ class DriftSymptomRepository implements SymptomRepository {
     return _db.symptomDao
         .watchForDate(DateUtilsLocal.dateOnly(date))
         .map(_mapRows);
+  }
+
+  @override
+  Stream<List<SymptomLog>> watchAll() =>
+      _db.symptomDao.watchAll().map(_mapRows);
+
+  @override
+  Future<void> replaceForDate(DateTime date, Map<String, int> desired) async {
+    final day = DateUtilsLocal.dateOnly(date);
+    await _db.transaction(() async {
+      final existing = await _db.symptomDao.listForDate(day);
+      final keep = <String>{};
+      for (final row in existing) {
+        if (desired[row.symptomId] == row.severity && keep.add(row.symptomId)) {
+          continue;
+        }
+        await _db.symptomDao.deleteById(row.id);
+      }
+      for (final e in desired.entries) {
+        if (keep.contains(e.key)) continue;
+        await _db.symptomDao.add(
+          SymptomLogsCompanion(
+            id: Value(const Uuid().v4()),
+            date: Value(day),
+            symptomId: Value(e.key),
+            severity: Value(e.value),
+          ),
+        );
+      }
+    });
   }
 
   @override

@@ -10,6 +10,7 @@ import '../app/providers.dart';
 import '../data/local_db/date_utils_local.dart';
 import '../data/models/cycle_day_log.dart';
 import '../data/models/flow_level.dart';
+import '../data/models/symptoms.dart';
 
 /// Bottom sheet that lets the user log flow level, pain (1-10), and a short
 /// note for any calendar day. Saves all three fields in one upsert.
@@ -43,6 +44,10 @@ class _FlowSafeDaySheetState extends ConsumerState<FlowSafeDaySheet> {
   int? _painLevel;
   late final TextEditingController _noteCtrl;
 
+  /// Symptom id to severity (1-3), as chosen in this sheet.
+  final Map<String, int> _symptoms = {};
+  bool _symptomsLoaded = false;
+
   CycleDayLog? _initial;
   bool _hydrated = false;
   bool _saving = false;
@@ -51,6 +56,24 @@ class _FlowSafeDaySheetState extends ConsumerState<FlowSafeDaySheet> {
   void initState() {
     super.initState();
     _noteCtrl = TextEditingController();
+    _loadSymptoms();
+  }
+
+  Future<void> _loadSymptoms() async {
+    try {
+      final rows = await ref
+          .read(symptomRepositoryProvider)
+          .listForDate(widget.date);
+      if (!mounted) return;
+      setState(() {
+        for (final r in rows) {
+          _symptoms[r.symptomId] = r.severity;
+        }
+        _symptomsLoaded = true;
+      });
+    } catch (_) {
+      // Left unloaded: Save stays off rather than wiping stored symptoms.
+    }
   }
 
   @override
@@ -72,12 +95,16 @@ class _FlowSafeDaySheetState extends ConsumerState<FlowSafeDaySheet> {
 
   Future<void> _save() async {
     // Saving writes the whole day, so it must start from what is stored.
-    if (_saving || !_hydrated) return;
+    if (_saving || !_hydrated || !_symptomsLoaded) return;
     setState(() => _saving = true);
     Haptics.confirm(context);
 
     final repo = ref.read(cycleLogRepositoryProvider);
     final note = _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim();
+
+    await ref
+        .read(symptomRepositoryProvider)
+        .replaceForDate(widget.date, Map.of(_symptoms));
 
     // Nothing recorded means the day is not logged. Never store an empty
     // row, and never turn "not chosen" into an explicit "No flow".
@@ -189,6 +216,46 @@ class _FlowSafeDaySheetState extends ConsumerState<FlowSafeDaySheet> {
                 ),
               ),
               const SizedBox(height: Insets.lg),
+              _SectionHeader(label: 'Symptoms'),
+              const SizedBox(height: Insets.xs),
+              Text(
+                'Tap once for mild, again for moderate or strong, again to '
+                'clear.',
+                style: theme.textTheme.bodySmall,
+              ),
+              const SizedBox(height: Insets.sm),
+              AbsorbPointer(
+                absorbing: !_symptomsLoaded,
+                child: Wrap(
+                  spacing: Insets.sm,
+                  runSpacing: Insets.xs,
+                  children: [
+                    for (final k in SymptomKind.all)
+                      FilterChip(
+                        label: Text(
+                          _symptoms.containsKey(k.id)
+                              ? '${k.label} · ${SymptomKind.severityLabel(_symptoms[k.id]!)}'
+                              : k.label,
+                        ),
+                        selected: _symptoms.containsKey(k.id),
+                        onSelected: (_) {
+                          Haptics.selection(context);
+                          setState(() {
+                            final cur = _symptoms[k.id];
+                            if (cur == null) {
+                              _symptoms[k.id] = 1;
+                            } else if (cur < 3) {
+                              _symptoms[k.id] = cur + 1;
+                            } else {
+                              _symptoms.remove(k.id);
+                            }
+                          });
+                        },
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: Insets.lg),
               _SectionHeader(label: 'Note'),
               const SizedBox(height: Insets.sm),
               TextField(
@@ -204,7 +271,9 @@ class _FlowSafeDaySheetState extends ConsumerState<FlowSafeDaySheet> {
               ),
               const SizedBox(height: Insets.lg),
               FilledButton(
-                onPressed: _saving || !_hydrated ? null : _save,
+                onPressed: _saving || !_hydrated || !_symptomsLoaded
+                    ? null
+                    : _save,
                 child: _saving
                     ? const SizedBox(
                         height: 20,

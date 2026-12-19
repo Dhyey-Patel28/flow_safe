@@ -15,12 +15,14 @@ import '../data/models/cycle_day_log.dart';
 import '../data/models/cycle_prediction.dart';
 import '../data/repositories/cycle_log_repository.dart';
 import '../data/repositories/settings_repository.dart';
+import '../data/models/symptom_log.dart';
 import '../data/repositories/symptom_repository.dart';
 import '../services/backup/backup_service.dart';
 import '../services/backup/data_transfer_service.dart';
 import '../services/backup/user_file_access.dart';
 import '../services/predictions/cycle_notes_service.dart';
 import '../services/predictions/cycle_stats_service.dart';
+import '../services/predictions/personal_patterns_service.dart';
 import '../services/predictions/prediction_service.dart';
 import '../services/predictions/track_record_service.dart';
 import '../services/recovery/recovery_service.dart';
@@ -103,6 +105,11 @@ final cycleLogRepositoryProvider = Provider<CycleLogRepository>((ref) {
 
 final symptomRepositoryProvider = Provider<SymptomRepository>((ref) {
   return DriftSymptomRepository(ref.watch(databaseProvider));
+});
+
+/// Every logged symptom, newest changes included.
+final allSymptomLogsProvider = StreamProvider<List<SymptomLog>>((ref) {
+  return ref.watch(symptomRepositoryProvider).watchAll();
 });
 
 final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
@@ -294,6 +301,53 @@ final cycleNotesProvider = Provider<AsyncValue<List<CycleNote>>>((ref) {
   final today = ref.watch(todayProvider);
   return logs.whenData(
     (list) => const CycleNotesService().notesFor(list, today: today),
+  );
+});
+
+/// Patterns that repeat in this person's own logs (three finished periods
+/// minimum). Empty until there is enough to say something honest.
+final personalPatternsProvider = Provider<AsyncValue<List<PersonalPattern>>>((
+  ref,
+) {
+  final logs = ref.watch(pastCycleLogsProvider);
+  final symptoms = ref.watch(allSymptomLogsProvider);
+  final today = ref.watch(todayProvider);
+  final svc = PersonalPatternsService(
+    stats: ref.watch(cycleStatsServiceProvider),
+  );
+  if (logs.isLoading || symptoms.isLoading) {
+    return const AsyncValue.loading();
+  }
+  final l = logs.value;
+  if (l == null) return AsyncValue.error(logs.error!, logs.stackTrace!);
+  return AsyncValue.data(
+    svc.analyze(l, symptoms.value ?? const [], today: today),
+  );
+});
+
+/// At most one gentle suggestion for today, with the evidence behind it.
+final todayRecommendationProvider = Provider<Recommendation?>((ref) {
+  final patterns = ref.watch(personalPatternsProvider).value;
+  final logs = ref.watch(pastCycleLogsProvider).value;
+  if (patterns == null || patterns.isEmpty || logs == null) return null;
+  final stats = ref.watch(cycleStatsServiceProvider);
+  final today = ref.watch(todayProvider);
+  final periods = stats.countedPeriods(logs, today: today);
+  if (periods.isEmpty) return null;
+  final last = periods.last;
+  final inProgress = last.mayBeOngoing;
+  final cycleDay = DateUtilsLocal.daysBetween(last.start, today) + 1;
+  int? nextIn;
+  final outcome = ref.watch(predictionProvider).value;
+  if (outcome is CyclePrediction &&
+      outcome.timing == PredictionTiming.upcoming) {
+    nextIn = DateUtilsLocal.daysBetween(today, outcome.windowStart);
+  }
+  return const RecommendationService().forToday(
+    patterns: patterns,
+    cycleDay: cycleDay,
+    periodInProgress: inProgress,
+    nextStartIn: nextIn,
   );
 });
 

@@ -111,6 +111,18 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       orElse: () => const <int, CycleDayLog>{},
     );
 
+    final symptomDays = ref
+        .watch(allSymptomLogsProvider)
+        .maybeWhen(
+          data: (all) => <int>{
+            for (final s in all)
+              if (s.date.year == _visibleMonth.year &&
+                  s.date.month == _visibleMonth.month)
+                s.date.day,
+          },
+          orElse: () => const <int>{},
+        );
+
     final recentAsync = ref.watch(recentCycleLogsProvider(5));
 
     return Scaffold(
@@ -182,6 +194,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                         visibleMonth: _visibleMonth,
                         selectedDate: _selectedDate,
                         markersByDay: markersByDay,
+                        symptomDays: symptomDays,
                         onDayTapped: _onDayTapped,
                       ),
                     ],
@@ -309,6 +322,7 @@ class _MonthGrid extends StatelessWidget {
     required this.visibleMonth,
     required this.selectedDate,
     required this.markersByDay,
+    required this.symptomDays,
     required this.onDayTapped,
   });
 
@@ -317,6 +331,9 @@ class _MonthGrid extends StatelessWidget {
   final DateTime visibleMonth;
   final DateTime? selectedDate;
   final Map<int, CycleDayLog> markersByDay;
+
+  /// Days of the visible month with at least one symptom.
+  final Set<int> symptomDays;
   final ValueChanged<int> onDayTapped;
 
   bool _isToday(int day) {
@@ -362,7 +379,9 @@ class _MonthGrid extends StatelessWidget {
             ? null
             : level.markerDot;
         final loggedNoFlow = level == FlowLevel.none;
-        final loggedOther = log != null && level == null;
+        final hasSymptoms = symptomDays.contains(day);
+        final loggedOther =
+            (log != null && level == null) || (hasSymptoms && level == null);
 
         final fmtted = DateFormat(
           'MMMM d',
@@ -371,7 +390,7 @@ class _MonthGrid extends StatelessWidget {
         return Semantics(
           button: true,
           selected: isSelected,
-          label: calendarDayLabel(fmtted, log),
+          label: calendarDayLabel(fmtted, log, hasSymptoms: hasSymptoms),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
@@ -664,13 +683,19 @@ bool hasLoggedContent(CycleDayLog log) =>
 
 /// What a screen reader says for a calendar day. It mentions that a note
 /// exists but never reads it aloud, since others may be listening.
-String calendarDayLabel(String date, CycleDayLog? log) {
-  if (log == null || !hasLoggedContent(log)) return '$date, not logged';
+String calendarDayLabel(
+  String date,
+  CycleDayLog? log, {
+  bool hasSymptoms = false,
+}) {
+  final hasLog = log != null && hasLoggedContent(log);
+  if (!hasLog && !hasSymptoms) return '$date, not logged';
   final parts = [
     date,
-    if (log.flowLevel != null) log.flowLevel!.label,
-    if (log.painLevel != null) 'pain ${log.painLevel} of 10',
-    if (log.note?.trim().isNotEmpty ?? false) 'has a note',
+    if (hasSymptoms) 'symptoms logged',
+    if (hasLog && log.flowLevel != null) log.flowLevel!.label,
+    if (hasLog && log.painLevel != null) 'pain ${log.painLevel} of 10',
+    if (hasLog && (log.note?.trim().isNotEmpty ?? false)) 'has a note',
   ];
   return parts.join(', ');
 }
