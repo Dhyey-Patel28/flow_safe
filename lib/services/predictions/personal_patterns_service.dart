@@ -47,7 +47,7 @@ class PersonalPatternsService {
   static const minPeriods = 3;
   static const minHits = 3;
   static const minShare = 0.6;
-  static const _painThreshold = 6;
+  static const painThreshold = 6;
   static const _daysBefore = 3;
 
   List<PersonalPattern> analyze(
@@ -76,7 +76,10 @@ class PersonalPatternsService {
       var painful = 0;
       var painObserved = 0;
       for (final p in recent) {
-        final log = byDay[DateUtilsLocal.dayNumber(p.start) + d - 1];
+        final dayNum = DateUtilsLocal.dayNumber(p.start) + d - 1;
+        // Only days inside the period itself describe the period.
+        if (dayNum > DateUtilsLocal.dayNumber(p.lastBleedingDay)) continue;
+        final log = byDay[dayNum];
         if (log == null) continue;
         if (log.flowLevel != null) {
           observed++;
@@ -84,7 +87,7 @@ class PersonalPatternsService {
         }
         if (log.painLevel != null) {
           painObserved++;
-          if (log.painLevel! >= _painThreshold) painful++;
+          if (log.painLevel! >= painThreshold) painful++;
         }
       }
       if (_enough(heavy, observed)) {
@@ -108,9 +111,9 @@ class PersonalPatternsService {
             dayOfPeriod: d,
             hits: painful,
             observed: painObserved,
-            headline: 'Pain is often higher on day $d',
+            headline: 'Pain is often $painThreshold or more on day $d',
             evidence:
-                'You logged pain of $_painThreshold or more on day $d in '
+                'You logged pain of $painThreshold or more on day $d in '
                 '$painful of the $painObserved recent periods where you '
                 'logged pain that day.',
           ),
@@ -125,15 +128,14 @@ class PersonalPatternsService {
           .putIfAbsent(s.symptomId, () => {})
           .add(DateUtilsLocal.dayNumber(s.date));
     }
-    // A period counts as "observed" if anything was logged in its lead-up.
+    // A lead-up only counts as observed if some symptom was logged in it:
+    // a note or flow entry says nothing about symptoms either way.
     final windows = <int>[]; // start day numbers of periods with lead-up logs
     for (final p in recent) {
       final start = DateUtilsLocal.dayNumber(p.start);
-      final hasAny = [for (var k = 1; k <= _daysBefore; k++) start - k].any(
-        (n) =>
-            byDay.containsKey(n) ||
-            symptomDays.values.any((s) => s.contains(n)),
-      );
+      final hasAny = [
+        for (var k = 1; k <= _daysBefore; k++) start - k,
+      ].any((n) => symptomDays.values.any((s) => s.contains(n)));
       if (hasAny) windows.add(start);
     }
     for (final e in symptomDays.entries) {
@@ -156,7 +158,7 @@ class PersonalPatternsService {
             evidence:
                 'You logged $name in the $_daysBefore days before a period '
                 'started in $hits of the ${windows.length} recent periods '
-                'where you logged anything in that time.',
+                'where you logged any symptom in that time.',
           ),
         );
       }
@@ -195,7 +197,8 @@ class RecommendationService {
       for (final p in patterns) {
         if (p.kind == PatternKind.heavyDay && p.dayOfPeriod == cycleDay + 1) {
           return Recommendation(
-            'Tomorrow may be a heavier day. You might want supplies close by.',
+            'Tomorrow has often been a heavy day for you. You might want supplies '
+            'close by.',
             p.evidence,
           );
         }
@@ -203,8 +206,8 @@ class RecommendationService {
       for (final p in patterns) {
         if (p.kind == PatternKind.painDay && p.dayOfPeriod == cycleDay + 1) {
           return Recommendation(
-            'Pain has often been higher tomorrow. Plan a gentler day if you '
-            'can.',
+            'Pain has often been ${PersonalPatternsService.painThreshold} or '
+            'more on this day of your period. Plan a gentler day if you can.',
             p.evidence,
           );
         }

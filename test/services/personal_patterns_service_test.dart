@@ -113,6 +113,51 @@ void main() {
     expect(sym.headline, contains('cramps'));
   });
 
+  test('note-only lead-ups do not count against a symptom', () {
+    final base = history(shape);
+    // Cramps before 3 periods; the other two lead-ups hold only a note.
+    final symptoms = <SymptomLog>[
+      for (var c = 1; c <= 3; c++)
+        SymptomLog(
+          id: 'c$c',
+          date: DateTime(first.year, first.month, first.day + c * 28 - 1),
+          symptomId: 'cramps',
+          severity: 1,
+        ),
+    ];
+    final withNotes = [
+      ...base,
+      for (var c = 4; c <= 4; c++)
+        logFor(
+          DateTime(first.year, first.month, first.day + c * 28 - 1),
+          noFlowRecorded: true,
+          note: 'busy week',
+        ),
+    ];
+    final found = service.analyze(withNotes, symptoms, today: today);
+    final sym = found.singleWhere(
+      (p) => p.kind == PatternKind.symptomBeforePeriod,
+    );
+    expect(sym.hits, 3);
+    expect(sym.observed, 3);
+  });
+
+  test('pain logged after a short period ended is not counted', () {
+    // One-day periods: pain on "day 2" is outside the period.
+    final logs = <CycleDayLog>[
+      for (var c = 0; c < 5; c++) ...[
+        logFor(DateTime(first.year, first.month, first.day + c * 28)),
+        logFor(
+          DateTime(first.year, first.month, first.day + c * 28 + 1),
+          noFlowRecorded: true,
+          painLevel: 8,
+        ),
+      ],
+    ];
+    final found = service.analyze(logs, [], today: today);
+    expect(found.where((p) => p.kind == PatternKind.painDay), isEmpty);
+  });
+
   test('recommendation: tomorrow heavy during a period', () {
     final patterns = service.analyze(history(shape), [], today: today);
     final tip = const RecommendationService().forToday(

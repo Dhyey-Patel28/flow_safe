@@ -47,6 +47,7 @@ class _FlowSafeDaySheetState extends ConsumerState<FlowSafeDaySheet> {
   /// Symptom id to severity (1-3), as chosen in this sheet.
   final Map<String, int> _symptoms = {};
   bool _symptomsLoaded = false;
+  bool _symptomsFailed = false;
 
   CycleDayLog? _initial;
   bool _hydrated = false;
@@ -72,7 +73,8 @@ class _FlowSafeDaySheetState extends ConsumerState<FlowSafeDaySheet> {
         _symptomsLoaded = true;
       });
     } catch (_) {
-      // Left unloaded: Save stays off rather than wiping stored symptoms.
+      // Symptoms stay untouched: the rest of the day can still be saved.
+      if (mounted) setState(() => _symptomsFailed = true);
     }
   }
 
@@ -95,16 +97,27 @@ class _FlowSafeDaySheetState extends ConsumerState<FlowSafeDaySheet> {
 
   Future<void> _save() async {
     // Saving writes the whole day, so it must start from what is stored.
-    if (_saving || !_hydrated || !_symptomsLoaded) return;
+    if (_saving || !_hydrated || !(_symptomsLoaded || _symptomsFailed)) return;
     setState(() => _saving = true);
     Haptics.confirm(context);
 
     final repo = ref.read(cycleLogRepositoryProvider);
     final note = _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim();
 
-    await ref
-        .read(symptomRepositoryProvider)
-        .replaceForDate(widget.date, Map.of(_symptoms));
+    try {
+      if (_symptomsLoaded) {
+        await ref
+            .read(symptomRepositoryProvider)
+            .replaceForDate(widget.date, Map.of(_symptoms));
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Couldn\'t save symptoms. Try again.')),
+      );
+      return;
+    }
 
     // Nothing recorded means the day is not logged. Never store an empty
     // row, and never turn "not chosen" into an explicit "No flow".
@@ -224,6 +237,11 @@ class _FlowSafeDaySheetState extends ConsumerState<FlowSafeDaySheet> {
                 style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: Insets.sm),
+              if (_symptomsFailed)
+                Text(
+                  'Symptoms couldn\'t be loaded, so they are left as they are.',
+                  style: theme.textTheme.bodySmall,
+                ),
               AbsorbPointer(
                 absorbing: !_symptomsLoaded,
                 child: Wrap(
