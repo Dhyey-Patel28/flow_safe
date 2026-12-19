@@ -6,6 +6,7 @@ import '../../../app/flow_safe_tokens.dart';
 import '../../../app/providers.dart';
 import '../../../data/local_db/date_utils_local.dart';
 import '../../../data/models/cycle_day_log.dart';
+import '../../../data/models/symptoms.dart';
 import '../../../widgets/flow_safe_app_bar.dart';
 import '../../../widgets/flow_safe_day_sheet.dart';
 import '../../../widgets/flow_safe_empty_state.dart';
@@ -24,6 +25,7 @@ class HistoryScreen extends ConsumerStatefulWidget {
 class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   /// Null shows every year.
   int? _year;
+  String _query = '';
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +35,25 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       for (final s in ref.watch(allSymptomLogsProvider).value ?? const [])
         DateUtilsLocal.dateOnly(s.date),
     };
+    // Symptom names per day, so a search for "headache" finds those days.
+    final symptomText = <DateTime, String>{};
+    for (final s in ref.watch(allSymptomLogsProvider).value ?? const []) {
+      final d = DateUtilsLocal.dateOnly(s.date);
+      final name = SymptomKind.byId(s.symptomId)?.label ?? s.symptomId;
+      symptomText[d] = '${symptomText[d] ?? ''} $name ${s.note ?? ''}';
+    }
+    final needle = _query.trim().toLowerCase();
+    bool matches(CycleDayLog l) {
+      if (needle.isEmpty) return true;
+      final hay = [
+        l.note ?? '',
+        l.flowLevel?.label ?? '',
+        symptomText[DateUtilsLocal.dateOnly(l.date)] ?? '',
+        DateFormat('MMMM d y').format(l.date),
+      ].join(' ').toLowerCase();
+      return hay.contains(needle);
+    }
+
     return Scaffold(
       appBar: const FlowSafeAppBar(title: 'All logs'),
       body: logsAsync.when(
@@ -90,38 +111,68 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           final year = years.contains(_year) ? _year : null;
           final shown = [
             for (final l in logs)
-              if (year == null || l.date.year == year) l,
+              if ((year == null || l.date.year == year) && matches(l)) l,
           ];
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(
-              Insets.lg,
-              Insets.sm,
-              Insets.lg,
-              Insets.xxl,
-            ),
+          return Column(
             children: [
-              if (years.length > 1)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Insets.md),
-                  child: Wrap(
-                    spacing: Insets.sm,
-                    runSpacing: Insets.xs,
-                    children: [
-                      ChoiceChip(
-                        label: const Text('All'),
-                        selected: year == null,
-                        onSelected: (_) => setState(() => _year = null),
-                      ),
-                      for (final y in years)
-                        ChoiceChip(
-                          label: Text('$y'),
-                          selected: year == y,
-                          onSelected: (_) => setState(() => _year = y),
-                        ),
-                    ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Insets.lg,
+                  Insets.xs,
+                  Insets.lg,
+                  Insets.xs,
+                ),
+                child: TextField(
+                  onChanged: (v) => setState(() => _query = v),
+                  textInputAction: TextInputAction.search,
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search_rounded),
+                    hintText: 'Search notes, symptoms or flow',
                   ),
                 ),
-              ..._grouped(context, theme, shown, symptomDates),
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    Insets.lg,
+                    Insets.sm,
+                    Insets.lg,
+                    Insets.xxl,
+                  ),
+                  children: [
+                    if (years.length > 1)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: Insets.md),
+                        child: Wrap(
+                          spacing: Insets.sm,
+                          runSpacing: Insets.xs,
+                          children: [
+                            ChoiceChip(
+                              label: const Text('All'),
+                              selected: year == null,
+                              onSelected: (_) => setState(() => _year = null),
+                            ),
+                            for (final y in years)
+                              ChoiceChip(
+                                label: Text('$y'),
+                                selected: year == y,
+                                onSelected: (_) => setState(() => _year = y),
+                              ),
+                          ],
+                        ),
+                      ),
+                    if (shown.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(Insets.xl),
+                        child: Text(
+                          'Nothing matches your search.',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ),
+                    ..._grouped(context, theme, shown, symptomDates),
+                  ],
+                ),
+              ),
             ],
           );
         },

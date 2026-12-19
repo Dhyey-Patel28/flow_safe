@@ -46,4 +46,49 @@ void main() {
     expect(find.text('March 2025'), findsOneWidget);
     expect(find.text('May 2026'), findsNothing);
   });
+
+  testWidgets('search finds notes and symptoms and says when nothing matches', (
+    tester,
+  ) async {
+    final logs = <CycleDayLog>[
+      logFor(
+        DateTime(2026, 5, 9),
+        flowLevel: FlowLevel.heavy,
+        note: 'Doctor visit',
+      ),
+      logFor(DateTime(2026, 5, 10), flowLevel: FlowLevel.light),
+    ];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          allCycleLogsProvider.overrideWith((ref) => Stream.value(logs)),
+          allSymptomLogsProvider.overrideWith(
+            (ref) => Stream.value([
+              SymptomLog(
+                id: 's',
+                date: DateTime(2026, 4, 2),
+                symptomId: 'headache',
+                severity: 2,
+              ),
+            ]),
+          ),
+        ],
+        child: const MaterialApp(home: HistoryScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'doctor');
+    await tester.pumpAndSettle();
+    expect(find.text('May 2026'), findsOneWidget);
+    expect(find.text('April 2026'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'headache');
+    await tester.pumpAndSettle();
+    expect(find.text('April 2026'), findsOneWidget);
+    expect(find.text('May 2026'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'zzz');
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing matches your search.'), findsOneWidget);
+  });
 }
