@@ -21,3 +21,6 @@
 
 iOS needs a Mac: signing, Keychain behaviour, Face ID and the privacy cover are
 all unverified until tested there.
+
+## This machine's setup
+An upload key was generated on this PC at `C:\Users\patel\flowsafe-keys\flowsafe-upload.jks`, and `android/key.properties` (git-ignored) points to it. Back up both the `.jks` file and the password in `key.properties` somewhere safe (a password manager and an offline copy). Enrol in Play App Signing when creating the app: then Google holds the real signing key and a lost upload key can be reset through Play support.
