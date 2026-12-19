@@ -6,6 +6,7 @@ import 'package:flow_safe/data/repositories/cycle_log_repository.dart';
 import 'package:flow_safe/features/calendar/presentation/calendar_screen.dart';
 import 'package:flow_safe/features/calendar/presentation/history_screen.dart';
 import 'package:flow_safe/features/insights/presentation/insights_screen.dart';
+import 'package:flow_safe/features/my_data/presentation/appointment_summary_screen.dart';
 import 'package:flow_safe/features/my_data/presentation/my_data_screen.dart';
 import 'package:flow_safe/features/my_data/presentation/privacy_policy_screen.dart';
 import 'package:flow_safe/features/settings/presentation/settings_screen.dart';
@@ -28,6 +29,7 @@ void main() {
     'My Data': const MyDataScreen(),
     'Settings': const SettingsScreen(),
     'Privacy policy': const PrivacyPolicyScreen(),
+    'Appointment summary': const AppointmentSummaryScreen(),
   };
 
   for (final e in screens.entries) {

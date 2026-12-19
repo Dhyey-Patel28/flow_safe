@@ -53,6 +53,14 @@ class MyDataScreen extends StatelessWidget {
                       ),
                       const Divider(height: 1, indent: Insets.huge),
                       FlowSafeListTile(
+                        icon: Icons.medical_information_outlined,
+                        title: 'Appointment summary',
+                        subtitle:
+                            'Preview a short summary to show your clinician.',
+                        onTap: () => context.push('/appointment-summary'),
+                      ),
+                      const Divider(height: 1, indent: Insets.huge),
+                      FlowSafeListTile(
                         icon: Icons.upload_rounded,
                         iconBg: FlowSafeColors.lavenderChip,
                         iconColor: FlowSafeColors.iconAccentPurple,

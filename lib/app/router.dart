@@ -6,6 +6,7 @@ import '../features/app_lock/presentation/app_lock_screen.dart';
 import '../features/calendar/presentation/calendar_screen.dart';
 import '../features/calendar/presentation/history_screen.dart';
 import '../features/insights/presentation/insights_screen.dart';
+import '../features/my_data/presentation/appointment_summary_screen.dart';
 import '../features/my_data/presentation/privacy_policy_screen.dart';
 import '../features/my_data/presentation/backup_password_screen.dart';
 import '../features/my_data/presentation/delete_data_screen.dart';
@@ -80,6 +81,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             pageBuilder: _fadePage((_) => const SettingsScreen()),
           ),
         ],
+      ),
+      GoRoute(
+        path: '/appointment-summary',
+        pageBuilder: _fadePage((_) => const AppointmentSummaryScreen()),
       ),
       GoRoute(
         path: '/privacy-policy',
