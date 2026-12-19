@@ -1,0 +1,57 @@
+import 'package:flow_safe/widgets/lumi.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Widget _host(Widget child, {bool reduce = false}) => MaterialApp(
+  home: MediaQuery(
+    data: MediaQueryData(disableAnimations: reduce),
+    child: Scaffold(body: Center(child: child)),
+  ),
+);
+
+void main() {
+  tearDown(() => Lumi.idleMotionOverride = null);
+
+  testWidgets(
+    'every mood draws without error and is hidden from screen readers',
+    (tester) async {
+      for (final m in LumiMood.values) {
+        await tester.pumpWidget(_host(Lumi(mood: m, size: 120)));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(tester.takeException(), isNull);
+      }
+      final handle = tester.ensureSemantics();
+      expect(find.bySemanticsLabel(RegExp('.+')), findsNothing);
+      handle.dispose();
+    },
+  );
+
+  testWidgets('a label makes it an image for screen readers', (tester) async {
+    await tester.pumpWidget(_host(const Lumi(semanticLabel: 'Lumi, smiling')));
+    expect(find.bySemanticsLabel('Lumi, smiling'), findsOneWidget);
+  });
+
+  testWidgets('it idles under normal motion and stands still when reduced', (
+    tester,
+  ) async {
+    Lumi.idleMotionOverride = true;
+    await tester.pumpWidget(_host(const Lumi()));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.hasRunningAnimations, isTrue);
+
+    await tester.pumpWidget(_host(const Lumi(), reduce: true));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('a pulse bounces once and then settles', (tester) async {
+    Lumi.idleMotionOverride = false;
+    await tester.pumpWidget(_host(const Lumi(mood: LumiMood.happy)));
+    await tester.pumpWidget(_host(const Lumi(mood: LumiMood.happy, pulse: 1)));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.hasRunningAnimations, isTrue);
+    await tester.pumpAndSettle();
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+}

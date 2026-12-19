@@ -18,16 +18,24 @@ import '../../../services/predictions/personal_patterns_service.dart';
 import '../../../services/predictions/prediction_service.dart';
 import '../../../widgets/flow_safe_app_bar.dart';
 import '../../../widgets/flow_safe_day_sheet.dart';
+import '../../../widgets/flow_safe_entrance.dart';
 import '../../../widgets/flow_safe_section_card.dart';
+import '../../../widgets/lumi.dart';
 
-class TodayScreen extends ConsumerWidget {
+class TodayScreen extends ConsumerStatefulWidget {
   const TodayScreen({super.key});
 
+  @override
+  ConsumerState<TodayScreen> createState() => _TodayScreenState();
+}
+
+class _TodayScreenState extends ConsumerState<TodayScreen> {
   static const _uuid = Uuid();
 
+  /// Bumped after a log is saved, so Lumi celebrates.
+  int _pulse = 0;
+
   Future<void> _onLevelTapped(
-    BuildContext context,
-    WidgetRef ref,
     FlowLevel level,
     DateTime today,
     AsyncValue<CycleDayLog?> loaded,
@@ -50,14 +58,23 @@ class TodayScreen extends ConsumerWidget {
         updatedAt: now,
       ),
     );
-    if (!context.mounted) return;
+    if (!mounted) return;
+    setState(() => _pulse++);
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text('${level.label} logged for today')));
   }
 
+  /// Lumi's mood follows the day: happy once something is logged, sleepy
+  /// late at night, calm otherwise.
+  LumiMood _moodFor(bool logged) {
+    if (logged) return LumiMood.happy;
+    final h = DateTime.now().hour;
+    return (h >= 22 || h < 5) ? LumiMood.sleepy : LumiMood.calm;
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     // One date for showing and saving, which moves on at midnight.
     final today = ref.watch(todayProvider);
@@ -81,26 +98,41 @@ class TodayScreen extends ConsumerWidget {
             ),
             sliver: SliverList.list(
               children: [
-                _CycleDayHero(cycleDay: cycleDayAsync.value),
+                _CycleDayHero(
+                  cycleDay: cycleDayAsync.value,
+                  mood: _moodFor(selectedLevel != null),
+                  pulse: _pulse,
+                ),
                 const SizedBox(height: Insets.xl),
-                Text(
-                  'How is your flow today?',
-                  style: theme.textTheme.titleMedium,
+                FlowSafeEntrance(
+                  index: 1,
+                  child: Text(
+                    'How is your flow today?',
+                    style: theme.textTheme.titleMedium,
+                  ),
                 ),
                 const SizedBox(height: Insets.md),
-                _FlowGrid(
-                  selected: selectedLevel,
-                  onTap: (level) =>
-                      _onLevelTapped(context, ref, level, today, logAsync),
+                FlowSafeEntrance(
+                  index: 2,
+                  child: _FlowGrid(
+                    selected: selectedLevel,
+                    onTap: (level) => _onLevelTapped(level, today, logAsync),
+                  ),
                 ),
                 const SizedBox(height: Insets.lg),
-                _AddDetailRow(
-                  hasNote: (logAsync.value?.note ?? '').isNotEmpty,
-                  hasPain: logAsync.value?.painLevel != null,
-                  onTap: () => FlowSafeDaySheet.show(context, date: today),
+                FlowSafeEntrance(
+                  index: 3,
+                  child: _AddDetailRow(
+                    hasNote: (logAsync.value?.note ?? '').isNotEmpty,
+                    hasPain: logAsync.value?.painLevel != null,
+                    onTap: () => FlowSafeDaySheet.show(context, date: today),
+                  ),
                 ),
                 const SizedBox(height: Insets.xl),
-                _PredictionStrip(prediction: predictionAsync),
+                FlowSafeEntrance(
+                  index: 4,
+                  child: _PredictionStrip(prediction: predictionAsync),
+                ),
                 if (ref.watch(todayRecommendationProvider) case final tip?) ...[
                   const SizedBox(height: Insets.md),
                   _TipCard(tip: tip),
@@ -116,9 +148,15 @@ class TodayScreen extends ConsumerWidget {
 }
 
 class _CycleDayHero extends StatelessWidget {
-  const _CycleDayHero({required this.cycleDay});
+  const _CycleDayHero({
+    required this.cycleDay,
+    required this.mood,
+    required this.pulse,
+  });
 
   final int? cycleDay;
+  final LumiMood mood;
+  final int pulse;
 
   @override
   Widget build(BuildContext context) {
@@ -126,7 +164,9 @@ class _CycleDayHero extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final hasDay = cycleDay != null;
 
-    return Container(
+    // Lumi peeks over the top edge of the card, behind it.
+    final room = MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+    final card = Container(
       padding: const EdgeInsets.all(Insets.xl),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -191,8 +231,8 @@ class _CycleDayHero extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   hasDay
-                      ? 'Counted from your last period start.'
-                      : 'Log a period start to see your cycle day here.',
+                      ? 'Since your last period began.'
+                      : 'Log a period start to begin.',
                   style: theme.textTheme.bodySmall,
                 ),
               ],
@@ -200,6 +240,18 @@ class _CycleDayHero extends StatelessWidget {
           ),
         ],
       ),
+    );
+    if (!room) return card;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          right: 22,
+          top: -24,
+          child: Lumi(mood: mood, size: 108, pulse: pulse),
+        ),
+        Padding(padding: const EdgeInsets.only(top: 44), child: card),
+      ],
     );
   }
 }
@@ -264,12 +316,13 @@ class _FlowTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final disable = MediaQuery.disableAnimationsOf(context);
-    final scale = isSelected && !disable ? 0.97 : 1.0;
+    // Choosing a tile makes it pop and settle; deselecting eases back.
+    final scale = isSelected && !disable ? 1.045 : 1.0;
 
     return AnimatedScale(
       scale: scale,
-      duration: Motion.fast,
-      curve: Motion.gentle,
+      duration: disable ? Duration.zero : const Duration(milliseconds: 420),
+      curve: isSelected ? Curves.elasticOut : Motion.gentle,
       child: Semantics(
         button: true,
         selected: isSelected,
@@ -324,10 +377,17 @@ class _FlowTile extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
-                          Icons.water_drop_rounded,
-                          color: level.flowForeground,
-                          size: 26,
+                        AnimatedScale(
+                          scale: isSelected && !disable ? 1.25 : 1.0,
+                          duration: disable
+                              ? Duration.zero
+                              : const Duration(milliseconds: 500),
+                          curve: isSelected ? Curves.elasticOut : Motion.gentle,
+                          child: Icon(
+                            Icons.water_drop_rounded,
+                            color: level.flowForeground,
+                            size: 26,
+                          ),
                         ),
                         const SizedBox(height: Insets.xs),
                         Text(

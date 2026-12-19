@@ -185,8 +185,7 @@ class _PrivacyBanner extends StatelessWidget {
                 Text('Privacy First', style: theme.textTheme.titleSmall),
                 const SizedBox(height: 4),
                 Text(
-                  'FlowSafe works fully offline and has no servers. Your '
-                  'data stays on this device.',
+                  'Offline, no servers. Your data stays on this phone.',
                   style: theme.textTheme.bodyMedium,
                 ),
               ],

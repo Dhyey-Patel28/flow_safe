@@ -1,0 +1,66 @@
+import 'package:flutter/material.dart';
+
+import '../app/flow_safe_tokens.dart';
+
+/// Fades and lifts its child in once, a little after the previous sibling
+/// ([index] staggers it). Shows at once when the system asks for reduced
+/// motion.
+class FlowSafeEntrance extends StatefulWidget {
+  const FlowSafeEntrance({super.key, required this.child, this.index = 0});
+
+  final Widget child;
+  final int index;
+
+  @override
+  State<FlowSafeEntrance> createState() => _FlowSafeEntranceState();
+}
+
+class _FlowSafeEntranceState extends State<FlowSafeEntrance>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: 420 + widget.index * 70),
+  );
+  late final Animation<double> _t = CurvedAnimation(
+    parent: _c,
+    curve: Interval(
+      widget.index * 70 / (420 + widget.index * 70),
+      1,
+      curve: Motion.gentle,
+    ),
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _c.value = 1;
+    } else {
+      _c.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _t,
+      child: widget.child,
+      builder: (context, child) => Opacity(
+        opacity: _t.value.clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: Offset(0, (1 - _t.value) * 14),
+          child: child,
+        ),
+      ),
+    );
+  }
+}

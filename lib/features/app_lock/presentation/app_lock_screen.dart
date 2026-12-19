@@ -7,6 +7,7 @@ import '../../../app/providers.dart';
 import '../../../services/security/app_lock_service.dart';
 import '../../../widgets/flow_safe_app_bar.dart';
 import '../../../widgets/flow_safe_list_tile.dart';
+import '../../../widgets/flow_safe_expandable_card.dart';
 import '../../../widgets/flow_safe_section_card.dart';
 import '../application/app_lock_controller.dart';
 import 'app_lock_gate.dart';
@@ -175,14 +176,18 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> {
                   ),
                 ),
                 const SizedBox(height: Insets.lg),
-                FlowSafeSectionCard(
+                FlowSafeExpandableCard(
                   tone: FlowSafeSectionTone.mint,
                   icon: Icons.info_outline_rounded,
                   title: 'What this does',
-                  child: Text(
-                    'The lock keeps people out of FlowSafe if they pick up '
-                    'your unlocked phone. It asks for your PIN when you open the app, and '
-                    'after '
+                  summary: Text(
+                    'Keeps people out if they pick up your unlocked phone. '
+                    'It is not encryption. Forget the PIN and the only way '
+                    'back in is erasing FlowSafe\'s data, so keep a backup.',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  details: Text(
+                    'It asks for your PIN when you open the app, and after '
                     '${appLockGrace.inSeconds} seconds away from the app, and '
                     'waits longer after repeated wrong tries.\n\n'
                     'It does not encrypt your records with the PIN. Your records are '
@@ -190,9 +195,8 @@ class _AppLockScreenState extends ConsumerState<AppLockScreen> {
                     'on the PIN. If you use a fingerprint or face shortcut, any '
                     'fingerprint or face saved on this phone can open FlowSafe.'
                     '\n\n'
-                    'If you forget your PIN, FlowSafe cannot recover it. The '
-                    'only way back in is to erase FlowSafe\'s data on this '
-                    'phone, so keep an encrypted backup.',
+                    'If you forget your PIN, FlowSafe cannot recover it. Keep an '
+                    'encrypted backup.',
                     style: theme.textTheme.bodyMedium,
                   ),
                 ),
