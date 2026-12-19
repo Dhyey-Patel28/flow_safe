@@ -1,3 +1,8 @@
+---
+layout: default
+title: FlowSafe privacy policy
+---
+
 # FlowSafe privacy policy
 
 Last updated: 2026-12-18. FlowSafe is free. This is the same text shown inside the app under My Data → Privacy policy.

@@ -1,0 +1,6 @@
+theme: jekyll-theme-minimal
+title: FlowSafe
+description: A private, offline period tracker.
+exclude:
+  - PLAN.md
+  - model-and-hardening-plan.md
