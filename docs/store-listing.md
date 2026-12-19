@@ -23,7 +23,7 @@ FlowSafe gives rough estimates from the dates you log. It is not medical advice 
 - Is data encrypted in transit? Not applicable (no network use). Data at rest is encrypted on the device.
 - Can users request deletion? Yes, in the app (My Data → Delete All Data); nothing exists off the device.
 - Permissions declared: `USE_BIOMETRIC` (optional unlock shortcut), `POST_NOTIFICATIONS` and `RECEIVE_BOOT_COMPLETED` (only for the optional daily reminder, off by default; Android restores it after a restart). No INTERNET permission in release builds (verify the merged release manifest of the signed bundle).
-- Files the person chooses to save (CSV, JSON, appointment summary) are unencrypted and leave the app only where they choose; the encrypted backup is the protected option. The hosted privacy policy URL is still to be published by the owner.
+- Files the person chooses to save (CSV, JSON, appointment summary) are unencrypted and leave the app only where they choose; the encrypted backup is the protected option. The hosted privacy policy is at https://dhyey-patel28.github.io/flow_safe/PRIVACY (GitHub Pages, served from docs/).
 - Health apps declaration: Period tracking. No health data leaves the device.
 
 ## Apple App Privacy (draft)
@@ -37,6 +37,5 @@ Use synthetic data only. Never screenshot a real log. Release builds block scree
 Issues: https://github.com/Dhyey-Patel28/flow_safe/issues
 
 ## Still needed from the owner
-- A licence (none chosen yet; needed for F-Droid and open-source claims).
-- Final app icon and store graphics.
-- A hosted copy of docs/PRIVACY.md at a public URL.
+- Final app icon and store graphics (see docs/store-graphics-brief.md).
+- Licence: Apache-2.0 (LICENSE, NOTICE). Privacy policy URL: https://dhyey-patel28.github.io/flow_safe/PRIVACY
