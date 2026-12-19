@@ -19,6 +19,10 @@ abstract class ReminderService {
 
   Future<ReminderResult> enable(TimeOfDay time);
 
+  /// Re-creates an existing reminder for the phone's current time zone.
+  /// Does nothing when the reminder is off. Never asks for permission.
+  Future<void> refresh();
+
   Future<void> disable();
 }
 
@@ -35,8 +39,6 @@ class LocalReminderService implements ReminderService {
   Future<void> _init() async {
     if (_ready) return;
     tzdata.initializeTimeZones();
-    final name = await FlutterTimezone.getLocalTimezone();
-    tz.setLocalLocation(tz.getLocation(name.identifier));
     await _plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
@@ -48,6 +50,19 @@ class LocalReminderService implements ReminderService {
       ),
     );
     _ready = true;
+  }
+
+  Future<void> _syncZone() async {
+    final name = await FlutterTimezone.getLocalTimezone();
+    tz.setLocalLocation(tz.getLocation(name.identifier));
+  }
+
+  @override
+  Future<void> refresh() async {
+    try {
+      final t = await current();
+      if (t != null) await _schedule(t);
+    } catch (_) {}
   }
 
   @override
@@ -85,17 +100,37 @@ class LocalReminderService implements ReminderService {
           await ios?.requestPermissions(alert: true) ??
           false;
       if (!granted) return ReminderResult.permissionDenied;
+      await _schedule(time);
+      return ReminderResult.enabled;
+    } catch (_) {
+      return ReminderResult.failed;
+    }
+  }
 
-      final now = tz.TZDateTime.now(tz.local);
-      var when = tz.TZDateTime(
+  Future<void> _schedule(TimeOfDay time) async {
+    await _init();
+    await _syncZone();
+    final now = tz.TZDateTime.now(tz.local);
+    var when = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      time.hour,
+      time.minute,
+    );
+    if (!when.isAfter(now)) {
+      // Next calendar day at the same clock time, even across a DST change.
+      when = tz.TZDateTime(
         tz.local,
         now.year,
         now.month,
-        now.day,
+        now.day + 1,
         time.hour,
         time.minute,
       );
-      if (!when.isAfter(now)) when = when.add(const Duration(days: 1));
+    }
+    {
       await _plugin.zonedSchedule(
         id: _id,
         title: 'FlowSafe',
@@ -118,9 +153,6 @@ class LocalReminderService implements ReminderService {
         matchDateTimeComponents: DateTimeComponents.time,
         payload: '${time.hour}:${time.minute}',
       );
-      return ReminderResult.enabled;
-    } catch (_) {
-      return ReminderResult.failed;
     }
   }
 

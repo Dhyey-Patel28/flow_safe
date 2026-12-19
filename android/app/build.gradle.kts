@@ -67,11 +67,3 @@ flutter {
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }
-
-// Newer AndroidX releases need a newer Android Gradle plugin than this
-// project uses. Keep core on the last release that builds with it.
-configurations.all {
-    resolutionStrategy {
-        force("androidx.core:core:1.16.0", "androidx.core:core-ktx:1.16.0")
-    }
-}

@@ -141,8 +141,8 @@ class _ReminderScreenState extends ConsumerState<ReminderScreen> {
               tone: FlowSafeSectionTone.lavender,
               child: Text(
                 'What it will say: "FlowSafe: A quiet moment to check in." It '
-                'never mentions periods, dates or estimates, and is hidden on '
-                'the lock screen. Your phone still shows the app name, and the '
+                'never mentions periods, dates or estimates, and Android hides it '
+                'on the lock screen (iPhone may not). Your phone still shows the app name, and the '
                 'time you pick could hint that you use a tracker. Opening '
                 'FlowSafe still asks for your PIN if you set one.',
                 style: theme.textTheme.bodyMedium,

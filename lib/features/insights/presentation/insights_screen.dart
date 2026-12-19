@@ -634,9 +634,10 @@ class _GapsCard extends ConsumerWidget {
               const SizedBox(height: Insets.sm),
             ],
             Text(
-              'If a period is missing, add it from the Calendar. If it was a '
-              'real long cycle, nothing needs changing. A very long or '
-              'missing cycle is worth mentioning to a clinician.',
+              'If a period is missing, add it from the Calendar. If this gap '
+              'is right, no log needs correcting. Cycles that are often very '
+              'long, or periods that stop, are worth mentioning to a '
+              'clinician.',
               style: theme.textTheme.bodySmall,
             ),
           ],

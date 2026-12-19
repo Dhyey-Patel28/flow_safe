@@ -121,7 +121,8 @@ abstract final class ExportStaging {
   /// Names FlowSafe gives exports (see `BackupService.suggestedFileName`).
   static final _exportName = RegExp(
     r'^(FlowSafe-\d{4}-\d{2}-\d{2}\.(flowsafe|json|csv)'
-    r'|FlowSafe-recovery-\d{4}-\d{2}-\d{2}\.recovery)$',
+    r'|FlowSafe-recovery-\d{4}-\d{2}-\d{2}\.recovery'
+    r'|flowsafe-summary-\d{4}-\d{2}-\d{2}\.txt)$',
   );
 
   static bool isExportCopy(String fileName) => _exportName.hasMatch(fileName);

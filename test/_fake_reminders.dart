@@ -16,6 +16,9 @@ class FakeReminderService implements ReminderService {
   }
 
   @override
+  Future<void> refresh() async {}
+
+  @override
   Future<void> disable() async {
     time = null;
     disabledCount++;

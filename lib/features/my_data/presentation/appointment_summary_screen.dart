@@ -7,6 +7,8 @@ import 'package:intl/intl.dart';
 
 import '../../../app/flow_safe_tokens.dart';
 import '../../../app/providers.dart';
+import '../../../services/backup/user_file_access.dart'
+    show ExportCopyLeftException;
 import '../../../services/export/appointment_summary_service.dart';
 import '../../../widgets/flow_safe_app_bar.dart';
 import '../../../widgets/flow_safe_section_card.dart';
@@ -74,6 +76,16 @@ class _AppointmentSummaryScreenState
       if (saved) {
         messenger.showSnackBar(const SnackBar(content: Text('Summary saved.')));
       }
+    } on ExportCopyLeftException catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            '${e.saved ? 'Summary saved, but' : 'Not saved, and'} FlowSafe '
+            'couldn\'t remove its temporary readable copy. It will try again '
+            'the next time FlowSafe opens.',
+          ),
+        ),
+      );
     } catch (_) {
       messenger.showSnackBar(
         const SnackBar(content: Text('The file could not be saved.')),
@@ -86,7 +98,10 @@ class _AppointmentSummaryScreenState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final text = _text();
+    final ready =
+        ref.watch(pastCycleLogsProvider).hasValue &&
+        ref.watch(allSymptomLogsProvider).hasValue;
+    final text = ready ? _text() : '';
     return Scaffold(
       appBar: const FlowSafeAppBar(title: 'Appointment summary'),
       body: ListView(
@@ -126,13 +141,16 @@ class _AppointmentSummaryScreenState
           FlowSafeSectionCard(
             tone: FlowSafeSectionTone.white,
             child: SelectableText(
-              text,
+              ready
+                  ? text
+                  : 'Your logs could not be read yet, so no summary is shown. '
+                        'A summary made from partial data could mislead.',
               style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
             ),
           ),
           const SizedBox(height: Insets.lg),
           FilledButton.icon(
-            onPressed: _saving ? null : () => _save(text),
+            onPressed: _saving || !ready ? null : () => _save(text),
             icon: const Icon(Icons.save_alt_rounded),
             label: const Text('Save as a text file'),
           ),

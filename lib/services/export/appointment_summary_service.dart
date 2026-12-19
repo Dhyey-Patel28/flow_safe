@@ -52,13 +52,16 @@ class AppointmentSummaryService {
         DateUtilsLocal.daysBetween(starts[i - 1], starts[i]),
     ];
     out.writeln('Periods and cycles');
-    out.writeln('- Period starts logged: ${starts.length}');
+    out.writeln('- Period starts in this range: ${starts.length}');
     if (lengths.isEmpty) {
       out.writeln('- Not enough logged cycles to give cycle lengths');
     } else {
       final sorted = [...lengths]..sort();
       out
-        ..writeln('- Cycle lengths (days): ${lengths.join(', ')}')
+        ..writeln(
+          '- Days between logged starts: ${lengths.join(', ')}'
+          '${sorted.last > 60 ? ' (a long gap may mean a period was not logged)' : ''}',
+        )
         ..writeln(
           '- Typical ${CycleStatsService.median(lengths)!.toStringAsFixed(0)}, '
           'shortest ${sorted.first}, longest ${sorted.last}',
@@ -66,8 +69,7 @@ class AppointmentSummaryService {
     }
     final periodLengths = [
       for (final p in _stats.countedPeriods(logs))
-        if (inRange(p.start) && !p.mayBeOngoing && p.lengthDays > 1)
-          p.lengthDays,
+        if (inRange(p.start) && !p.mayBeOngoing) p.lengthDays,
     ];
     if (periodLengths.isNotEmpty) {
       out.writeln(

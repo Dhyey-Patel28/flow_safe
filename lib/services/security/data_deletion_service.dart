@@ -42,9 +42,15 @@ class DataDeletionService {
     required this.dataDirectory,
     this.legacyDirectory,
     this.appLock,
+    this.onCommitted,
   });
 
   final DeviceKeyStore keyStore;
+
+  /// Runs once deletion can no longer be called off (the marker is in
+  /// place), e.g. to cancel the daily reminder. Its failure never stops the
+  /// deletion.
+  final Future<void> Function()? onCommitted;
 
   /// The app lock's PIN record, removed with everything else: a lock for
   /// data that no longer exists would only get in the way.
@@ -93,6 +99,9 @@ class DataDeletionService {
         throw DeletionNotStartedException(e.runtimeType.toString());
       }
     }
+    try {
+      await onCommitted?.call();
+    } catch (_) {}
     await _finish(dir);
   }
 

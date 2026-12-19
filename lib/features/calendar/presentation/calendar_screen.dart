@@ -452,6 +452,14 @@ class _MonthGrid extends StatelessWidget {
                                     ),
                                     width: 1.5,
                                   )
+                                : !isSelected && inForecast
+                                // An outline, so the estimate never relies on
+                                // colour alone.
+                                ? Border.all(
+                                    color: theme.colorScheme.primary.withValues(
+                                      alpha: 0.35,
+                                    ),
+                                  )
                                 : null,
                           ),
                           child: Text(
@@ -553,6 +561,9 @@ class _FlowLegend extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: theme.colorScheme.primary.withValues(alpha: 0.14),
+                border: Border.all(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.35),
+                ),
               ),
             ),
             const SizedBox(width: Insets.xs),

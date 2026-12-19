@@ -83,10 +83,17 @@ final reminderServiceProvider = Provider<ReminderService>(
   (ref) => LocalReminderService(),
 );
 
+/// Re-creates the reminder for the current time zone once per app start.
+/// Does nothing if the reminder is off.
+final reminderRefreshProvider = FutureProvider<void>(
+  (ref) => ref.read(reminderServiceProvider).refresh(),
+);
+
 final dataDeletionServiceProvider = Provider<DataDeletionService>((ref) {
   return DataDeletionService(
     keyStore: ref.watch(deviceKeyStoreProvider),
     appLock: ref.watch(appLockStoreProvider),
+    onCommitted: ref.watch(reminderServiceProvider).disable,
     dataDirectory: flowSafeDataDirectory,
     legacyDirectory: getApplicationDocumentsDirectory,
   );

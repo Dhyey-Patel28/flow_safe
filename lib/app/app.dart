@@ -16,6 +16,7 @@ class PrivateCycleApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsProvider);
+    ref.watch(reminderRefreshProvider);
 
     final lightTheme = app_theme.PrivateCycleTheme.light();
     final darkTheme = app_theme.PrivateCycleTheme.dark();

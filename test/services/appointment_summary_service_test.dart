@@ -40,7 +40,7 @@ void main() {
       start: range.$1,
       end: range.$2,
     );
-    expect(text, contains('Cycle lengths (days): 28, 30, 27'));
+    expect(text, contains('Days between logged starts: 28, 30, 27'));
     expect(text, contains('Highest: 8'));
     expect(text, contains('Cramps: 2 days, strongest strong'));
     expect(text, contains('not a diagnosis'));
