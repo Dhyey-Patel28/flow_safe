@@ -220,7 +220,16 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 ),
                 const SizedBox(height: Insets.lg),
                 const _FlowLegend(),
-                const SizedBox(height: Insets.xl),
+                const SizedBox(height: Insets.md),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => context.push('/log-range'),
+                    icon: const Icon(Icons.date_range_rounded),
+                    label: const Text('Log several days at once'),
+                  ),
+                ),
+                const SizedBox(height: Insets.md),
                 Text('Recent Logs', style: theme.textTheme.titleLarge),
                 const SizedBox(height: Insets.md),
                 recentAsync.when(
