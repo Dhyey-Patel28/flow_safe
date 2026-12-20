@@ -88,6 +88,11 @@ class _LumiState extends State<Lumi> with TickerProviderStateMixin {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reduced = MediaQuery.disableAnimationsOf(context);
+    if (_reduced) {
+      _bounce.stop();
+      _bounce.value = 0;
+      _look.value = Offset.zero;
+    }
     if (Lumi._idleMotion && !_reduced) {
       if (!_idle.isAnimating) _idle.repeat();
     } else {
@@ -102,6 +107,7 @@ class _LumiState extends State<Lumi> with TickerProviderStateMixin {
   }
 
   void _lookAt(Offset local) {
+    if (_reduced) return;
     final c = Offset(widget.size / 2, widget.size / 2);
     final d = (local - c) / (widget.size / 2);
     _look.value = Offset(d.dx.clamp(-1.0, 1.0), d.dy.clamp(-1.0, 1.0));
@@ -109,7 +115,7 @@ class _LumiState extends State<Lumi> with TickerProviderStateMixin {
 
   /// A tap or a stroke: giggle, hop, then settle back to the real mood.
   void _play({bool hop = true}) {
-    HapticFeedback.selectionClick();
+    if (!_reduced) HapticFeedback.selectionClick();
     _show(LumiMood.happy);
     if (hop && !_reduced) _bounce.forward(from: 0);
     _calm?.cancel();
@@ -158,21 +164,36 @@ class _LumiState extends State<Lumi> with TickerProviderStateMixin {
     );
     Widget out = body;
     if (widget.playful) {
-      out = MouseRegion(
-        onHover: (e) => _lookAt(e.localPosition),
-        onExit: (_) => _look.value = Offset.zero,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (d) => _lookAt(d.localPosition),
-          onTap: _play,
-          onPanUpdate: (d) {
-            _lookAt(d.localPosition);
-            if (_calm == null || !_calm!.isActive) _play(hop: false);
-          },
-          onPanEnd: (_) => _look.value = Offset.zero,
-          onTapUp: (_) => _look.value = Offset.zero,
-          child: body,
+      // Raw pointer events never enter the gesture arena, so a drag that
+      // starts on Lumi still scrolls the page. Only a tap is claimed.
+      out = Listener(
+        onPointerDown: (e) => _lookAt(e.localPosition),
+        onPointerMove: (e) {
+          _lookAt(e.localPosition);
+          if (!_reduced && (_calm == null || !_calm!.isActive)) {
+            _play(hop: false);
+          }
+        },
+        onPointerHover: (e) => _lookAt(e.localPosition),
+        onPointerUp: (_) => _look.value = Offset.zero,
+        onPointerCancel: (_) => _look.value = Offset.zero,
+        child: MouseRegion(
+          onExit: (_) => _look.value = Offset.zero,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _play,
+            child: body,
+          ),
         ),
+      );
+      return Semantics(
+        label:
+            widget.semanticLabel ??
+            'Lumi, your companion. Double tap to say hi.',
+        button: true,
+        onTap: _play,
+        excludeSemantics: true,
+        child: out,
       );
     }
     final label = widget.semanticLabel;

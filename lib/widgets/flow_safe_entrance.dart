@@ -34,13 +34,15 @@ class _FlowSafeEntranceState extends State<FlowSafeEntrance>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
+    // Honour the setting even if it changes mid-animation.
     if (MediaQuery.disableAnimationsOf(context)) {
       _c.value = 1;
-    } else {
-      _c.forward();
+      _started = true;
+      return;
     }
+    if (_started) return;
+    _started = true;
+    _c.forward();
   }
 
   @override
@@ -54,11 +56,15 @@ class _FlowSafeEntranceState extends State<FlowSafeEntrance>
     return AnimatedBuilder(
       animation: _t,
       child: widget.child,
-      builder: (context, child) => Opacity(
-        opacity: _t.value.clamp(0.0, 1.0),
-        child: Transform.translate(
-          offset: Offset(0, (1 - _t.value) * 14),
-          child: child,
+      // Not tappable (or readable by TalkBack) until it has fully arrived.
+      builder: (context, child) => IgnorePointer(
+        ignoring: _c.value < 1,
+        child: Opacity(
+          opacity: _t.value.clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: Offset(0, (1 - _t.value) * 14),
+            child: child,
+          ),
         ),
       ),
     );

@@ -81,13 +81,18 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
     return Stack(
       fit: StackFit.expand,
       children: [
-        ExcludeFocus(
-          excluding: hidden || cover,
-          child: ExcludeSemantics(
+        // Covered screens stop their tickers, so animations do not keep
+        // scheduling frames behind the lock.
+        TickerMode(
+          enabled: !(hidden || cover),
+          child: ExcludeFocus(
             excluding: hidden || cover,
-            child: IgnorePointer(
-              ignoring: hidden || cover,
-              child: widget.child,
+            child: ExcludeSemantics(
+              excluding: hidden || cover,
+              child: IgnorePointer(
+                ignoring: hidden || cover,
+                child: widget.child,
+              ),
             ),
           ),
         ),

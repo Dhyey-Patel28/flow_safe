@@ -1,3 +1,4 @@
+import 'package:flow_safe/widgets/flow_safe_entrance.dart';
 import 'package:flow_safe/widgets/lumi.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,7 @@ Widget _host(Widget child, {bool reduce = false}) => MaterialApp(
 
 void main() {
   _playful();
+  _regressions();
   tearDown(() => Lumi.idleMotionOverride = null);
 
   testWidgets(
@@ -69,5 +71,62 @@ void _playful() {
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
     expect(tester.hasRunningAnimations, isFalse);
     Lumi.idleMotionOverride = null;
+  });
+}
+
+void _regressions() {
+  testWidgets('dragging on a playful Lumi still scrolls the page', (
+    tester,
+  ) async {
+    Lumi.idleMotionOverride = false;
+    final c = ScrollController();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListView(
+            controller: c,
+            children: [
+              const Lumi(playful: true, size: 200),
+              for (var i = 0; i < 20; i++) const SizedBox(height: 100),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.drag(find.byType(Lumi), const Offset(0, -150));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    expect(c.offset, greaterThan(100));
+    Lumi.idleMotionOverride = null;
+  });
+
+  testWidgets('a playful Lumi is a labelled button for screen readers', (
+    tester,
+  ) async {
+    final h = tester.ensureSemantics();
+    await tester.pumpWidget(_host(const Lumi(playful: true)));
+    expect(find.bySemanticsLabel(RegExp('Lumi')), findsOneWidget);
+    h.dispose();
+  });
+
+  testWidgets('entrance content ignores taps until it has arrived', (
+    tester,
+  ) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FlowSafeEntrance(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => taps++,
+            child: const SizedBox(key: Key('box'), width: 100, height: 100),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('box')), warnIfMissed: false);
+    expect(taps, 0);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('box')));
+    expect(taps, 1);
   });
 }
