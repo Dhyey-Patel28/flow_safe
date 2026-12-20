@@ -9,7 +9,7 @@ F-Droid is optional and not a release prerequisite.
 | Free, OSI-approved licence | Yes. Apache-2.0 (`LICENSE`, `NOTICE`). |
 | Public source and build instructions | Yes. The repository is public; the README has the build steps. |
 | No proprietary or tracking dependencies | Yes. No Firebase, Crashlytics, Sentry, ad or analytics SDKs, and no Google Play Services dependency. |
-| Dependency licences | All 133 hosted Dart packages in `pubspec.lock` carry permissive licences by file inspection (110 BSD, 15 MIT, 6 Apache-2.0), apart from `dbus` (MPL-2.0, Linux-only, not part of an Android build). |
+| Dependency licences | All 132 hosted Dart packages in `pubspec.lock` were checked by reading their licence files: 131 are permissive (110 BSD, 15 MIT, 6 Apache-2.0); the exception is `dbus` (MPL-2.0, Linux-only, not part of an Android build). |
 | No network permission needed | Yes. The release manifest declares no INTERNET permission. |
 | Reproducible from source | Not yet verified. |
 
@@ -17,7 +17,7 @@ F-Droid is optional and not a release prerequisite.
 
 1. **Encrypted SQLite binary.** The `hooks:` block in `pubspec.yaml` selects
    the SQLite3MultipleCiphers build of `package:sqlite3`. That library is
-   downloaded as a prebuilt binary at build time. F-Droid builds everything
+   a prebuilt binary (to be confirmed with a clean build on F-Droid tooling). F-Droid builds everything
    from source on its own servers without network access at that step, so it
    would need either a vendored source build or an accepted recipe. This is
    the main blocker and needs a test build on F-Droid's tooling.
