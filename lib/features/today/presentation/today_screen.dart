@@ -1,4 +1,6 @@
 import '../../../services/haptics/haptics_service.dart';
+import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -34,6 +36,28 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
 
   /// Bumped after a log is saved, so Lumi celebrates.
   int _pulse = 0;
+
+  /// Lumi hops once per app run, shortly after Today opens, so people notice
+  /// it can be played with. Skipped under tests and reduced motion.
+  static bool _nudged = false;
+  Timer? _nudge;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_nudged || Platform.environment['FLUTTER_TEST'] == 'true') return;
+    _nudge = Timer(const Duration(milliseconds: 2200), () {
+      if (!mounted || MediaQuery.disableAnimationsOf(context)) return;
+      _nudged = true;
+      setState(() => _pulse++);
+    });
+  }
+
+  @override
+  void dispose() {
+    _nudge?.cancel();
+    super.dispose();
+  }
 
   Future<void> _onLevelTapped(
     FlowLevel level,
