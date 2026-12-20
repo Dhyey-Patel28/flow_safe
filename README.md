@@ -1,20 +1,56 @@
-# flow_safe
+# FlowSafe
 
-A privacy-first offline period tracker. Your data lives only on your device — no accounts, no cloud, no analytics.
+A free, private, offline period tracker for Android and iOS, with a small
+companion called Lumi.
 
-## Getting Started
+- **Your data stays on your phone.** No account, no cloud, no analytics, no
+  ads. The release app asks for no internet permission at all.
+- **Encrypted at rest.** Records live in an encrypted database. An optional
+  PIN (with fingerprint or face shortcut) locks the app.
+- **Honest predictions.** The next period is shown as a range with a plain
+  note about how sure it is, never as a promise. Days you did not log are
+  never treated as "none". See [how the estimate works](docs/cycle-model.md).
+- **Yours to take.** Encrypted backups, readable exports, and one-tap delete.
+- **Calm and accessible.** Large text, screen readers and reduced motion are
+  supported.
 
-This project is a Flutter application.
+FlowSafe is not a medical device and gives no medical advice. See a doctor
+about any health concern.
 
-A few resources to get you started if this is your first Flutter project:
+<p align="center">
+  <img src="docs/store-assets/play-screenshots/01-today.png" width="220" alt="Today screen">
+  <img src="docs/store-assets/play-screenshots/02-calendar.png" width="220" alt="Calendar">
+  <img src="docs/store-assets/play-screenshots/04-insights.png" width="220" alt="Insights">
+</p>
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+[Privacy policy](https://dhyey-patel28.github.io/flow_safe/PRIVACY) ·
+[Promo video](docs/store-assets/flowsafe-promo.mp4) ·
+[Release notes for maintainers](docs/release.md) ·
+[F-Droid assessment](docs/fdroid.md)
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Build and test
+
+```bash
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+flutter analyze
+flutter test
+flutter run
+```
+
+Needs a recent stable Flutter SDK. Release builds need your own signing key;
+see [docs/release.md](docs/release.md).
+
+## Contributing
+
+Issues and pull requests are welcome. Please keep to the project's
+principles above: no network access, no telemetry, nothing that stores or
+sends health data off the device. Run `dart format`, `flutter analyze` and
+`flutter test` before opening a pull request.
+
+## Licence
+
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 ## Code generation (Drift)
 
