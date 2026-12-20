@@ -24,3 +24,19 @@ all unverified until tested there.
 
 ## This machine's setup
 An upload key was generated on this PC at `C:\Users\patel\flowsafe-keys\flowsafe-upload.jks`, and `android/key.properties` (git-ignored) points to it. Back up both the `.jks` file and the password in `key.properties` somewhere safe (a password manager and an offline copy). Enrol in Play App Signing when creating the app: then Google holds the real signing key and a lost upload key can be reset through Play support.
+
+## Emulator verification log (2026-12-20)
+
+Debug build on the Pixel 10 Pro emulator (Android 37, x86_64) with synthetic
+data. No personal data. Not a substitute for a physical-device pass.
+
+| Check | Result |
+|---|---|
+| Today screen at 200% font scale | Pass. Lumi stays visible at a smaller size, badge gives way to the heading, no overflow. |
+| Flow logged, then full emulator reboot | Pass. The entry was still there, the app asked for unlock first, and the encrypted database opened. |
+| Daily reminder turned on | Pass. One `RTC_WAKEUP` alarm for 20:00 appears under the app, delivered to the notification plugin's receiver. |
+| Reboot with the reminder on, app not opened | Pass. The alarm was registered again by the boot receiver. |
+| Notification actually shown at the scheduled time | Not tested. |
+| Release-signed build on the emulator | Not tested. The debug and release signatures differ, and installing over the existing app would need an uninstall, which erases its data. Use a second emulator or a physical device. |
+| Airplane-mode core journeys, sensitive-log check on the release build | Not tested, same reason. |
+| iOS (Face ID, Keychain, notifications) | Not tested. Needs a Mac and an iPhone. |
