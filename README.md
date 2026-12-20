@@ -18,6 +18,13 @@ FlowSafe is not a medical device and gives no medical advice. See a doctor
 about any health concern.
 
 <p align="center">
+  <a href="docs/store-assets/flowsafe-walkthrough.mp4">
+    <img src="docs/store-assets/flowsafe-walkthrough-preview.gif" width="300" alt="Animated walkthrough of FlowSafe: logging flow, the calendar, insights, privacy check and app lock">
+  </a><br>
+  <sub>A real run on an Android emulator. <a href="docs/store-assets/flowsafe-walkthrough.mp4">Full video (1 min)</a>.</sub>
+</p>
+
+<p align="center">
   <img src="docs/store-assets/play-screenshots/01-today.png" width="220" alt="Today screen">
   <img src="docs/store-assets/play-screenshots/02-calendar.png" width="220" alt="Calendar">
   <img src="docs/store-assets/play-screenshots/04-insights.png" width="220" alt="Insights">
@@ -25,6 +32,7 @@ about any health concern.
 
 [Privacy policy](https://dhyey-patel28.github.io/flow_safe/PRIVACY) ·
 [Promo video](docs/store-assets/flowsafe-promo.mp4) ·
+[Project summary](docs/project-summary.md) ·
 [Release notes for maintainers](docs/release.md) ·
 [F-Droid assessment](docs/fdroid.md)
 

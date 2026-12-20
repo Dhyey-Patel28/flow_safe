@@ -25,6 +25,8 @@ class FlowSafeDaySheet extends ConsumerStatefulWidget {
     BuildContext context, {
     required DateTime date,
   }) {
+    // A toast from a previous action would sit on top of the Save button.
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
     return showModalBottomSheet<CycleDayLog?>(
       context: context,
       isScrollControlled: true,
