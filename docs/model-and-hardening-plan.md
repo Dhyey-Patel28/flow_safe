@@ -51,13 +51,13 @@ So nothing is downloaded, and FlowSafe does not claim a trained model. Instead:
 4. **Priors from reviewed literature, not one file.** Any change to the
    built-in prior (29 days, 4 and 3 days of spread) should come from a
    written review of several sources, with life-stage differences, cited in
-   `cycle-model.md`. That research is handed to Codex (see below).
+   `cycle-model.md`. That research is done by the maintainer (see below).
 5. **Keep the guarantees:** no INTERNET permission, no analytics, no stored or
    sent model inputs, and no advice beyond timing windows.
 
-### Research handed to Codex (read-only)
+### Research by the maintainer (read-only)
 
-Codex compiles a table of published, citable cycle-length statistics by life
+The maintainer compiles a table of published, citable cycle-length statistics by life
 stage (first years after menarche, 18-45 by age, BMI, PCOS, perimenopause,
 postpartum, hormonal contraception), noting study populations and gaps. It
 downloads nothing and edits nothing. FlowSafe's prior changes only after the
@@ -73,7 +73,7 @@ result is reviewed.
    protection, which cannot be verified on Windows.
 5. Settings screen cleanup: remove controls for features that do not exist.
 
-## Seventh Codex review: status (December 2026)
+## Seventh maintainer review: status (December 2026)
 
 Done: Back is blocked during Delete All Data (with a regression test); restore,
 Undo and onboarding wait for the settings provider to match the database
@@ -85,7 +85,7 @@ were reworded.
 
 Still open, in order:
 
-1. **DONE (needs Codex review):** Recovery options screen for persistent migration conflicts (see `lib/services/recovery/recovery_service.dart`). Original intent: Never
+1. **DONE (needs maintainer review):** Recovery options screen for persistent migration conflicts (see `lib/services/recovery/recovery_service.dart`). Original intent: Never
    discard or merge ambiguous files automatically. Options: try again; show
    details; save an encrypted recovery archive of every related file (its own
    format, distinct from `.flowsafe`); restore a verified backup; start with
@@ -119,7 +119,7 @@ database (the existing key is kept so set-aside files stay readable by this
 phone); showing the screen for errors other than the two leftover-file
 cases; a way to bring set-aside files back.
 
-### Eighth Codex review (recovery) status
+### Eighth maintainer review (recovery) status
 
 Fixed: recovery now writes a manifest first and uses a brand-new, uniquely
 named folder per run; an interrupted move is finished at launch, before
@@ -223,7 +223,7 @@ Not done / unverified:
   restore/undo): the database still opens before the PIN is entered.
 
 ## App lock review fixes (2026-12-18)
-Fixed after the Codex review: a missing lock record now fails closed (a separate
+Fixed after the maintainer review: a missing lock record now fails closed (a separate
 "lock expected" marker; verify throws instead of unlocking); answers from an
 earlier session are ignored (session counter, new session on every re-lock,
 which also clears half-typed PINs); the lock screen has its own

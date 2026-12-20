@@ -126,7 +126,7 @@ because gaps in logging make it unreliable.
 - The model estimates when a period may start. It does not estimate fertility
   or ovulation, and must not be used for contraception.
 
-## Where the prior fits poorly (Codex literature review, December 2026)
+## Where the prior fits poorly (maintainer literature review, December 2026)
 
 The 29-day centre is a defensible provisional baseline for adults with
 spontaneous, fairly regular cycles, strongest around ages 25-39. The 4-day
