@@ -14,6 +14,7 @@ import 'package:flow_safe/features/settings/presentation/settings_screen.dart';
 import 'package:flow_safe/features/today/presentation/today_screen.dart';
 import 'package:flow_safe/services/security/app_lock_service.dart';
 import 'package:flow_safe/services/security/secure_key_service.dart';
+import 'package:flow_safe/widgets/lumi.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -79,6 +80,10 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
       }
       final problem = tester.takeException();
+      if (e.value is TodayScreen) {
+        expect(find.byType(Lumi).hitTestable(), findsOneWidget);
+        expect(find.bySemanticsLabel(RegExp('Lumi')), findsOneWidget);
+      }
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(milliseconds: 50));
       await tester.runAsync(db.close);

@@ -164,8 +164,9 @@ class _CycleDayHero extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final hasDay = cycleDay != null;
 
-    // Lumi lives in the card, in plain view, and can be played with.
-    final room = MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+    // At large text sizes the heading already carries the day number.
+    // Give it the badge's space so Lumi stays available alongside it.
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     return Container(
       padding: const EdgeInsets.fromLTRB(
         Insets.xl,
@@ -201,29 +202,36 @@ class _CycleDayHero extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Container(
-            width: 64,
-            height: 64,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primary,
-              shape: BoxShape.circle,
-            ),
-            child: AnimatedSwitcher(
-              duration: Motion.base,
-              transitionBuilder: (child, animation) =>
-                  FadeTransition(opacity: animation, child: child),
-              child: Text(
-                hasDay ? '$cycleDay' : '—',
-                key: ValueKey(cycleDay),
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  color: theme.colorScheme.onPrimary,
-                  fontWeight: FontWeight.w700,
+          if (!largeText) ...[
+            ExcludeSemantics(
+              child: Container(
+                width: 64,
+                height: 64,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary,
+                  shape: BoxShape.circle,
+                ),
+                child: AnimatedSwitcher(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : Motion.base,
+                  child: FittedBox(
+                    key: ValueKey(cycleDay),
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      hasDay ? '$cycleDay' : '—',
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        color: theme.colorScheme.onPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: Insets.lg),
+            const SizedBox(width: Insets.lg),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -243,7 +251,13 @@ class _CycleDayHero extends StatelessWidget {
               ],
             ),
           ),
-          if (room) Lumi(mood: mood, size: 92, pulse: pulse, playful: true),
+          if (largeText) const SizedBox(width: Insets.sm),
+          Lumi(
+            mood: mood,
+            size: largeText ? 72 : 92,
+            pulse: pulse,
+            playful: true,
+          ),
         ],
       ),
     );
@@ -328,7 +342,7 @@ class _FlowTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(Radii.lg),
             onTap: onTap,
             child: AnimatedContainer(
-              duration: Motion.fast,
+              duration: disable ? Duration.zero : Motion.fast,
               curve: Motion.gentle,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(Radii.lg),
@@ -343,7 +357,7 @@ class _FlowTile extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.all(Insets.sm),
                       child: AnimatedSwitcher(
-                        duration: Motion.base,
+                        duration: disable ? Duration.zero : Motion.base,
                         transitionBuilder: (child, animation) =>
                             ScaleTransition(
                               scale: animation,

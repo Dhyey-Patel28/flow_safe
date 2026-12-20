@@ -21,7 +21,7 @@ class _FlowSafeEntranceState extends State<FlowSafeEntrance>
     vsync: this,
     duration: Duration(milliseconds: 420 + widget.index * 70),
   );
-  late final Animation<double> _t = CurvedAnimation(
+  late final CurvedAnimation _t = CurvedAnimation(
     parent: _c,
     curve: Interval(
       widget.index * 70 / (420 + widget.index * 70),
@@ -47,6 +47,7 @@ class _FlowSafeEntranceState extends State<FlowSafeEntrance>
 
   @override
   void dispose() {
+    _t.dispose();
     _c.dispose();
     super.dispose();
   }
@@ -56,17 +57,25 @@ class _FlowSafeEntranceState extends State<FlowSafeEntrance>
     return AnimatedBuilder(
       animation: _t,
       child: widget.child,
-      // Not tappable (or readable by TalkBack) until it has fully arrived.
-      builder: (context, child) => IgnorePointer(
-        ignoring: _c.value < 1,
-        child: Opacity(
-          opacity: _t.value.clamp(0.0, 1.0),
-          child: Transform.translate(
-            offset: Offset(0, (1 - _t.value) * 14),
-            child: child,
+      builder: (context, child) {
+        final entering = !_c.isCompleted;
+        return ExcludeFocus(
+          excluding: entering,
+          child: ExcludeSemantics(
+            excluding: entering,
+            child: IgnorePointer(
+              ignoring: entering,
+              child: Opacity(
+                opacity: _t.value.clamp(0.0, 1.0),
+                child: Transform.translate(
+                  offset: Offset(0, (1 - _t.value) * 14),
+                  child: child,
+                ),
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

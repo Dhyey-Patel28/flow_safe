@@ -1,9 +1,10 @@
-import 'dart:io' show Platform;
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+
+import '../services/haptics/haptics_service.dart';
 
 /// How Lumi feels. Each mood changes the eyes, mouth, cheeks and pose.
 enum LumiMood {
@@ -26,10 +27,8 @@ enum LumiMood {
   wave,
 }
 
-/// FlowSafe's little companion: a soft moon-faced sprout. It is purely
-/// decorative (hidden from screen readers unless [semanticLabel] is set),
-/// draws everything itself (no assets), and stands still when the system
-/// asks for reduced motion.
+/// FlowSafe's companion. Playful instances are accessible buttons. Other
+/// instances are decorative unless [semanticLabel] is supplied.
 class Lumi extends StatefulWidget {
   const Lumi({
     super.key,
@@ -89,11 +88,12 @@ class _LumiState extends State<Lumi> with TickerProviderStateMixin {
     super.didChangeDependencies();
     _reduced = MediaQuery.disableAnimationsOf(context);
     if (_reduced) {
-      _bounce.stop();
-      _bounce.value = 0;
+      // Finish any expression change and avoid freezing halfway through a blink.
+      _idle.reset();
+      _bounce.reset();
+      _mood.value = 1;
       _look.value = Offset.zero;
-    }
-    if (Lumi._idleMotion && !_reduced) {
+    } else if (Lumi._idleMotion) {
       if (!_idle.isAnimating) _idle.repeat();
     } else {
       _idle.stop();
@@ -115,7 +115,8 @@ class _LumiState extends State<Lumi> with TickerProviderStateMixin {
 
   /// A tap or a stroke: giggle, hop, then settle back to the real mood.
   void _play({bool hop = true}) {
-    if (!_reduced) HapticFeedback.selectionClick();
+    // Pointer moves also arrive during scrolling. Only a tap merits feedback.
+    if (hop) Haptics.selection(context);
     _show(LumiMood.happy);
     if (hop && !_reduced) _bounce.forward(from: 0);
     _calm?.cancel();
@@ -187,9 +188,7 @@ class _LumiState extends State<Lumi> with TickerProviderStateMixin {
         ),
       );
       return Semantics(
-        label:
-            widget.semanticLabel ??
-            'Lumi, your companion. Double tap to say hi.',
+        label: widget.semanticLabel ?? 'Say hi to Lumi',
         button: true,
         onTap: _play,
         excludeSemantics: true,
