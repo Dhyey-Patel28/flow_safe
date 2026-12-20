@@ -59,5 +59,5 @@ release depends on the project being able to cover Apple's yearly fee.
 ## Other free ways to get FlowSafe
 
 - **IzzyOnDroid** (a free F-Droid-style repository for apps built in the open):
-  application pending. The metadata it reads is in `fastlane/metadata`.
+  not yet submitted. The metadata it reads is in `fastlane/metadata`.
 - **F-Droid:** see [docs/fdroid.md](fdroid.md) for what is still open.
