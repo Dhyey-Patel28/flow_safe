@@ -352,6 +352,7 @@ class _LumiPainter extends CustomPainter {
     // Arms: little nubs at the sides; one waves.
     final w = math.sin(t * 2 * math.pi * 6) * 0.5 + 0.5;
     for (final side in [-1.0, 1.0]) {
+      if (face.hands > 0.5) continue;
       final raised = side > 0 ? face.wave : 0.0;
       final base = Offset(cx + side * rx * 0.93, cy + ry * 0.18);
       final tip = Offset(
@@ -434,6 +435,24 @@ class _LumiPainter extends CustomPainter {
             ..strokeCap = StrokeCap.round
             ..strokeWidth = s * 0.026
             ..color = _ink.withValues(alpha: face.happyEyes),
+        );
+      }
+      if (face.hands > 0.02) {
+        // Shy: eyes softly closed.
+        canvas.drawPath(
+          Path()
+            ..moveTo(ex - s * 0.05, eyeY - s * 0.008)
+            ..quadraticBezierTo(
+              ex,
+              eyeY + s * 0.05,
+              ex + s * 0.05,
+              eyeY - s * 0.008,
+            ),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeCap = StrokeCap.round
+            ..strokeWidth = s * 0.026
+            ..color = _ink.withValues(alpha: face.hands),
         );
       }
       final a = (1 - face.happyEyes) * (1 - face.hands);
@@ -530,24 +549,27 @@ class _LumiPainter extends CustomPainter {
     }
     canvas.restore();
 
-    // Hands over the eyes.
+    // Shy: little paws held up to the blushing cheeks.
     if (face.hands > 0.01) {
       final lift = Curves.easeOutBack.transform(face.hands.clamp(0.0, 1.0));
-      final y = eyeY + (1 - lift) * s * 0.3;
       for (final dx in [-1.0, 1.0]) {
-        final c = Offset(cx + dx * eyeDx * 1.1, y + s * 0.01);
-        canvas.drawCircle(c, s * 0.085, Paint()..color = _limb);
-        canvas.drawCircle(
-          c,
-          s * 0.085,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = s * 0.012
-            ..color = _leaf,
+        final base = Offset(cx + dx * rx * 0.93, cy + ry * 0.18);
+        final c = Offset(
+          cx + dx * rx * 0.80,
+          cy + ry * 0.50 + (1 - lift) * s * 0.12,
         );
+        canvas.drawLine(
+          base,
+          c,
+          Paint()
+            ..color = _limb
+            ..strokeWidth = s * 0.085
+            ..strokeCap = StrokeCap.round,
+        );
+        canvas.drawCircle(c, s * 0.062, Paint()..color = _limb);
         canvas.drawCircle(
-          c.translate(-s * 0.025, -s * 0.03),
-          s * 0.02,
+          c.translate(-s * 0.02, -s * 0.022),
+          s * 0.016,
           Paint()..color = Colors.white.withValues(alpha: 0.55),
         );
       }

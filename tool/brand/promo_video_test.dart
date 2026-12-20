@@ -156,25 +156,26 @@ Widget _phone(double t) {
 }
 
 Widget _scene(double t) {
-  final big = t < 2.6 || t >= 16.3;
+  // Lumi greets you, steps aside while the app's own Lumi is on screen, then
+  // perches on the phone with a different reaction for each screen.
   final mood = t < 2.6
       ? LumiMood.wave
-      : t < 3.9
-      ? LumiMood.calm
+      : t < 9.8
+      ? LumiMood.curious
       : t < 13.0
-      ? LumiMood.happy
-      : t < 16.0
+      ? LumiMood.calm
+      : t < 16.3
       ? LumiMood.shy
       : LumiMood.happy;
-  final pulse =
-      (t >= 3.9 ? 1 : 0) +
-      (t >= 7.0 ? 1 : 0) +
-      (t >= 10.2 ? 1 : 0) +
-      (t >= 16.6 ? 1 : 0);
-  // Lumi leaves the big spot and perches on the phone, then comes back.
-  final perch = (_win(t, 2.2, 16.4, f: 0.8));
+  final pulse = t >= 16.9 ? 1 : 0;
+  final opacity = t < 2.8
+      ? 1 - _ramp(t, 2.2, 2.8)
+      : t < 16.3
+      ? _ramp(t, 6.4, 7.0) * (1 - _ramp(t, 15.9, 16.3))
+      : _ramp(t, 16.3, 16.9);
+  final big = t < 2.8 || t >= 16.3;
+  final perch = big ? 0.0 : 1.0;
   final size = 330 - perch * 200;
-  final lumiTop = 150 - perch * 38;
   return Container(
     decoration: const BoxDecoration(
       gradient: LinearGradient(
@@ -188,11 +189,11 @@ Widget _scene(double t) {
       children: [
         _phone(t),
         Positioned(
-          top: lumiTop,
-          child: Transform.translate(
-            offset: Offset(perch * 90, 0),
+          top: big ? 150 : 112,
+          child: Opacity(
+            opacity: opacity,
             child: Transform.translate(
-              offset: Offset.zero,
+              offset: Offset(perch * 90, 0),
               child: Lumi(mood: mood, size: size, pulse: pulse),
             ),
           ),
@@ -221,6 +222,9 @@ Widget _scene(double t) {
     ),
   );
 }
+
+double _ramp(double t, double a, double b) =>
+    ((t - a) / (b - a)).clamp(0.0, 1.0);
 
 void main() {
   final ffmpeg = Platform.environment['FFMPEG'];
