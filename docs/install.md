@@ -55,3 +55,9 @@ programme, so there is no free iPhone download. If you have a Mac you can
 build FlowSafe from this repository for your own phone (see the README), and
 technical users can sideload with a tool such as AltStore. An official iPhone
 release depends on the project being able to cover Apple's yearly fee.
+
+## Other free ways to get FlowSafe
+
+- **IzzyOnDroid** (a free F-Droid-style repository for apps built in the open):
+  application pending. The metadata it reads is in `fastlane/metadata`.
+- **F-Droid:** see [docs/fdroid.md](fdroid.md) for what is still open.

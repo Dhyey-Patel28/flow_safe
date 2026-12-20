@@ -1,0 +1,1 @@
+First release. Log flow, pain and symptoms, see honest range estimates, encrypted backups, optional app lock and daily reminder. No account, no internet permission.

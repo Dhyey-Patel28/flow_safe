@@ -1,0 +1,11 @@
+FlowSafe is a free period tracker that works entirely on your phone. There is no account to make, no ads, no analytics and no crash reporting, and the app does not ask for internet permission.
+
+- Log flow, pain, symptoms and notes in a few taps.
+- See honest estimates: a wide window, not a single confident date, and a note when estimates may be less reliable.
+- Your records are stored encrypted on your phone.
+- Save an encrypted backup (.flowsafe) with a password only you know, and restore it later.
+- Save a readable JSON or CSV file, or a short appointment summary, only when you choose to. Those files are not encrypted and are kept wherever you save them.
+- Optional 6-digit PIN lock, with an optional fingerprint or face shortcut.
+- Delete everything in one step.
+
+FlowSafe gives rough estimates from the dates you log. It is not medical advice and must not be used as contraception.
