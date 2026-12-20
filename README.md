@@ -28,6 +28,13 @@ about any health concern.
 [Release notes for maintainers](docs/release.md) ·
 [F-Droid assessment](docs/fdroid.md)
 
+## Install (Android, free)
+
+Download the APK from the [latest release](https://github.com/Dhyey-Patel28/flow_safe/releases/latest)
+and open it, or follow the [install guide](docs/install.md). Updates can come
+through [Obtainium](https://github.com/ImranR98/Obtainium). iPhone: see
+[docs/install.md](docs/install.md#iphone).
+
 ## Build and test
 
 ```bash
