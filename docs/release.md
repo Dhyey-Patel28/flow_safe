@@ -43,3 +43,18 @@ data. No personal data. Not a substitute for a physical-device pass.
 | Release logcat after launch | Only system and framework lines. No app-level output and no record data. |
 | Release core journeys (onboarding, log, backup) in airplane mode | Not done. The screen cannot be captured and the accessibility tree is empty without a screen reader, so driving it blind is unreliable. Do this by hand on a physical device. |
 | iOS (Face ID, Keychain, notifications) | Not tested. Needs a Mac and an iPhone. |
+
+## Emulator play-test (2026-12-20)
+
+Debug build on the `Pixel_10_Pro` emulator, synthetic data, driven by `adb`
+taps while screen-recording (the video in `docs/store-assets/`).
+
+| Check | Result |
+|---|---|
+| Unlock with fingerprint, Today, tap Lumi, log Medium then Light | Pass. |
+| Pain, symptoms and a note on the day sheet, then Save | Pass. The note and symptoms were still there when reopened. |
+| Calendar: open a past day, move between months | Pass. |
+| Insights, My Data, Privacy Check, App lock, Daily reminder screens | Pass. All render and go back correctly. |
+| A "logged" toast covered the Save button of the day sheet | **Bug found and fixed.** The sheet now hides any open toast first. |
+| Back from a root tab | Leaves the app, which is normal Android behaviour. |
+| Physical device, TalkBack, iOS | Still not tested. |
