@@ -37,6 +37,9 @@ data. No personal data. Not a substitute for a physical-device pass.
 | Daily reminder turned on | Pass. One `RTC_WAKEUP` alarm for 20:00 appears under the app, delivered to the notification plugin's receiver. |
 | Reboot with the reminder on, app not opened | Pass. The alarm was registered again by the boot receiver. |
 | Notification actually shown at the scheduled time | Not tested. |
-| Release-signed build on the emulator | Not tested. The debug and release signatures differ, and installing over the existing app would need an uninstall, which erases its data. Use a second emulator or a physical device. |
-| Airplane-mode core journeys, sensitive-log check on the release build | Not tested, same reason. |
+| Release-signed build on a second emulator (`FlowSafe_Release_Test`, same system image) | Installed and launched. Requested permissions: POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED, USE_FINGERPRINT, USE_BIOMETRIC, VIBRATE. No INTERNET. |
+| Release build launched in airplane mode | Pass. It starts and stays in the foreground. |
+| Release build screenshots | Black, as intended: the release build sets FLAG_SECURE, which also hides it in the app switcher and screen recordings. Debug builds are capturable. |
+| Release logcat after launch | Only system and framework lines. No app-level output and no record data. |
+| Release core journeys (onboarding, log, backup) in airplane mode | Not done. The screen cannot be captured and the accessibility tree is empty without a screen reader, so driving it blind is unreliable. Do this by hand on a physical device. |
 | iOS (Face ID, Keychain, notifications) | Not tested. Needs a Mac and an iPhone. |
