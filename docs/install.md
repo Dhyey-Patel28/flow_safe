@@ -24,9 +24,8 @@ Each release lists a SHA-256 checksum for every file. On Windows:
 
 The app is signed with a key whose certificate fingerprint (SHA-256) is:
 
-`8d:dd:5a:4f:94:fc:94:93:bc:fe:a2:df:47:4f:89:b7:bf:76:16:f6:f2:67:d6:d9:7b:ce:ed:52:14:93:6e:b`
+`8D:DD:5A:4F:94:FC:94:93:BC:FE:A2:DF:47:4F:89:B7:BF:76:16:F6:F2:67:DD:97:D9:BC:EE:D5:21:49:36:EB`
 
-(Hex digits: 8ddd5a4f94fc9493bcfea2df474f89b7bf7616f6f267dd97d9bceed5214936eb.)
 Android shows this when you inspect the app's signing certificate, and future
 updates must match it.
 
