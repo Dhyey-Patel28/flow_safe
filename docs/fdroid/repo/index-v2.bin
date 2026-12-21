@@ -15,13 +15,13 @@
     },
     "address": "https://dhyey-patel28.github.io/flow_safe/fdroid/repo",
     "mirrors": [],
-    "timestamp": 1797864331983
+    "timestamp": 1797864442575
   },
   "packages": {
     "io.github.dhyeypatel28.flowsafe": {
       "metadata": {
-        "added": 1797864331983,
-        "lastUpdated": 1797864331983,
+        "added": 1797864442575,
+        "lastUpdated": 1797864442575,
         "name": {
           "en-US": "FlowSafe"
         },
@@ -91,7 +91,7 @@
       },
       "versions": {
         "b30520dc4b66f69ec7d363d9b79b46872f91e06f4a46b7071cb75dc3f42417e4": {
-          "added": 1797864331983,
+          "added": 1797864442575,
           "file": {
             "name": "/io.github.dhyeypatel28.flowsafe_2001.apk",
             "sha256": "b30520dc4b66f69ec7d363d9b79b46872f91e06f4a46b7071cb75dc3f42417e4",
@@ -135,7 +135,7 @@
           }
         },
         "606f96d7fd4fba3e43914cbec07030d210a3a8af0f732494a5e5ab0f2ac257a5": {
-          "added": 1797864331983,
+          "added": 1797864442575,
           "file": {
             "name": "/io.github.dhyeypatel28.flowsafe_1001.apk",
             "sha256": "606f96d7fd4fba3e43914cbec07030d210a3a8af0f732494a5e5ab0f2ac257a5",
