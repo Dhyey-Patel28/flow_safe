@@ -1,0 +1,184 @@
+{
+  "repo": {
+    "name": {
+      "en-US": "FlowSafe"
+    },
+    "description": {
+      "en-US": "The FlowSafe app, published by its developer. Free, offline and open source."
+    },
+    "icon": {
+      "en-US": {
+        "name": "/icon.png",
+        "sha256": "d748ab1b2c6366adbdd6b97d68a2b064511f60686bd076cfcf8c3f2a1a719f1a",
+        "size": 160327
+      }
+    },
+    "address": "https://dhyey-patel28.github.io/flow_safe/fdroid/repo",
+    "mirrors": [],
+    "timestamp": 1797864331983
+  },
+  "packages": {
+    "io.github.dhyeypatel28.flowsafe": {
+      "metadata": {
+        "added": 1797864331983,
+        "lastUpdated": 1797864331983,
+        "name": {
+          "en-US": "FlowSafe"
+        },
+        "summary": {
+          "en-US": "A free, private period tracker that keeps everything on your phone."
+        },
+        "description": {
+          "en-US": "FlowSafe is a free period tracker that works entirely on your phone. There is no account to make, no ads, no analytics and no crash reporting, and the app does not ask for internet permission.\n\n- Log flow, pain, symptoms and notes in a few taps.\n- See honest estimates: a wide window, not a single confident date, and a note when estimates may be less reliable.\n- Your records are stored encrypted on your phone.\n- Save an encrypted backup (.flowsafe) with a password only you know, and restore it later.\n- Save a readable JSON or CSV file, or a short appointment summary, only when you choose to. Those files are not encrypted and are kept wherever you save them.\n- Optional 6-digit PIN lock, with an optional fingerprint or face shortcut.\n- Delete everything in one step.\n\nFlowSafe gives rough estimates from the dates you log. It is not medical advice and must not be used as contraception."
+        },
+        "icon": {
+          "en-US": {
+            "name": "/io.github.dhyeypatel28.flowsafe/en-US/icon.png",
+            "sha256": "d748ab1b2c6366adbdd6b97d68a2b064511f60686bd076cfcf8c3f2a1a719f1a",
+            "size": 160327
+          }
+        },
+        "featureGraphic": {
+          "en-US": {
+            "name": "/io.github.dhyeypatel28.flowsafe/en-US/featureGraphic.png",
+            "sha256": "6fdb37bb77bc019e40896d2974cee2bef757214a74356f12c4f3bc0eb3e07344",
+            "size": 189917
+          }
+        },
+        "phoneScreenshots": {
+          "en-US": [
+            {
+              "name": "/io.github.dhyeypatel28.flowsafe/en-US/phoneScreenshots/1.png",
+              "sha256": "b681a08bcedd00535868666ace305a7fce82ed64cbf31f8bd8b49a9e506430b7",
+              "size": 271494
+            },
+            {
+              "name": "/io.github.dhyeypatel28.flowsafe/en-US/phoneScreenshots/2.png",
+              "sha256": "0b31d799d383ce61333f80a92472a99a312818dc85231bdd247ccec66a237958",
+              "size": 226914
+            },
+            {
+              "name": "/io.github.dhyeypatel28.flowsafe/en-US/phoneScreenshots/3.png",
+              "sha256": "23a17550daaa95a98a619d91799d87e4519d8ebb6653615056e2acda8fb49c0a",
+              "size": 261370
+            },
+            {
+              "name": "/io.github.dhyeypatel28.flowsafe/en-US/phoneScreenshots/4.png",
+              "sha256": "e38da0eb51b96a611c750edc9f2a38c33b41992fc841577b0cff08f8a28c4c64",
+              "size": 269792
+            },
+            {
+              "name": "/io.github.dhyeypatel28.flowsafe/en-US/phoneScreenshots/5.png",
+              "sha256": "143839f3dba2ca14e70a96a5abe6cf9c2bc2cc35edcc3145b2887f6b536e7a78",
+              "size": 245691
+            },
+            {
+              "name": "/io.github.dhyeypatel28.flowsafe/en-US/phoneScreenshots/6.png",
+              "sha256": "e180e2cdf2ba22b63e6d3a54edd22c0fba52285e406bb8f3305357fe0b24f69b",
+              "size": 324800
+            }
+          ]
+        },
+        "license": "Apache-2.0",
+        "categories": [
+          "Sports & Health",
+          "Security"
+        ],
+        "webSite": "https://github.com/Dhyey-Patel28/flow_safe",
+        "sourceCode": "https://github.com/Dhyey-Patel28/flow_safe",
+        "issueTracker": "https://github.com/Dhyey-Patel28/flow_safe/issues",
+        "preferredSigner": "8ddd5a4f94fc9493bcfea2df474f89b7bf7616f6f267dd97d9bceed5214936eb"
+      },
+      "versions": {
+        "b30520dc4b66f69ec7d363d9b79b46872f91e06f4a46b7071cb75dc3f42417e4": {
+          "added": 1797864331983,
+          "file": {
+            "name": "/io.github.dhyeypatel28.flowsafe_2001.apk",
+            "sha256": "b30520dc4b66f69ec7d363d9b79b46872f91e06f4a46b7071cb75dc3f42417e4",
+            "size": 24189597
+          },
+          "manifest": {
+            "versionName": "1.0.0",
+            "versionCode": 2001,
+            "usesSdk": {
+              "minSdkVersion": 24,
+              "targetSdkVersion": 36
+            },
+            "signer": {
+              "sha256": [
+                "8ddd5a4f94fc9493bcfea2df474f89b7bf7616f6f267dd97d9bceed5214936eb"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "android.permission.USE_BIOMETRIC"
+              },
+              {
+                "name": "android.permission.USE_FINGERPRINT"
+              },
+              {
+                "name": "android.permission.VIBRATE"
+              },
+              {
+                "name": "io.github.dhyeypatel28.flowsafe.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              }
+            ],
+            "nativecode": [
+              "arm64-v8a"
+            ]
+          }
+        },
+        "606f96d7fd4fba3e43914cbec07030d210a3a8af0f732494a5e5ab0f2ac257a5": {
+          "added": 1797864331983,
+          "file": {
+            "name": "/io.github.dhyeypatel28.flowsafe_1001.apk",
+            "sha256": "606f96d7fd4fba3e43914cbec07030d210a3a8af0f732494a5e5ab0f2ac257a5",
+            "size": 21754609
+          },
+          "manifest": {
+            "versionName": "1.0.0",
+            "versionCode": 1001,
+            "usesSdk": {
+              "minSdkVersion": 24,
+              "targetSdkVersion": 36
+            },
+            "signer": {
+              "sha256": [
+                "8ddd5a4f94fc9493bcfea2df474f89b7bf7616f6f267dd97d9bceed5214936eb"
+              ]
+            },
+            "usesPermission": [
+              {
+                "name": "android.permission.POST_NOTIFICATIONS"
+              },
+              {
+                "name": "android.permission.RECEIVE_BOOT_COMPLETED"
+              },
+              {
+                "name": "android.permission.USE_BIOMETRIC"
+              },
+              {
+                "name": "android.permission.USE_FINGERPRINT"
+              },
+              {
+                "name": "android.permission.VIBRATE"
+              },
+              {
+                "name": "io.github.dhyeypatel28.flowsafe.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+              }
+            ],
+            "nativecode": [
+              "armeabi-v7a"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

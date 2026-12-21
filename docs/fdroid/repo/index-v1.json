@@ -1,6 +1,6 @@
 {
   "repo": {
-    "timestamp": 1797864042438,
+    "timestamp": 1797864331983,
     "version": 21,
     "maxage": 14,
     "name": "FlowSafe",
@@ -27,8 +27,8 @@
       "webSite": "https://github.com/Dhyey-Patel28/flow_safe",
       "sourceCode": "https://github.com/Dhyey-Patel28/flow_safe",
       "issueTracker": "https://github.com/Dhyey-Patel28/flow_safe/issues",
-      "added": 1797864042438,
-      "lastUpdated": 1797864042438,
+      "added": 1797864331983,
+      "lastUpdated": 1797864331983,
       "icon": "io.github.dhyeypatel28.flowsafe.2001.png",
       "suggestedVersionName": "1.0.0",
       "suggestedVersionCode": "2001",
@@ -54,7 +54,7 @@
   "packages": {
     "io.github.dhyeypatel28.flowsafe": [
       {
-        "added": 1797864042438,
+        "added": 1797864331983,
         "apkName": "io.github.dhyeypatel28.flowsafe_2001.apk",
         "hash": "b30520dc4b66f69ec7d363d9b79b46872f91e06f4a46b7071cb75dc3f42417e4",
         "hashType": "sha256",
@@ -97,7 +97,7 @@
         "versionName": "1.0.0"
       },
       {
-        "added": 1797864042438,
+        "added": 1797864331983,
         "apkName": "io.github.dhyeypatel28.flowsafe_1001.apk",
         "hash": "606f96d7fd4fba3e43914cbec07030d210a3a8af0f732494a5e5ab0f2ac257a5",
         "hashType": "sha256",

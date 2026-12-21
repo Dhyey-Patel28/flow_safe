@@ -146,6 +146,71 @@ def main():
     env = dict(os.environ)
     sh(["jarsigner", "-keystore", a.keystore, "-storepass:env", "FLOWSAFE_REPO_PASS",
         "-digestalg", "SHA-256", "-sigalg", "SHA256withRSA", jar, "repo"], env=env)
+
+    # ---- index-v2 (the format current F-Droid clients ask for first) ----
+    def fref(rel):
+        path = os.path.join(OUT, rel)
+        data = open(path, "rb").read()
+        return {"name": "/" + rel.replace(os.sep, "/"), "sha256": hashlib.sha256(data).hexdigest(), "size": len(data)}
+
+    loc_rel = PKG + "/en-US"
+    versions = {}
+    for pk in packages:
+        f = fref(pk["apkName"])
+        versions[pk["hash"]] = {
+            "added": now,
+            "file": f,
+            "manifest": {
+                "versionName": pk["versionName"], "versionCode": pk["versionCode"],
+                "usesSdk": {"minSdkVersion": pk["minSdkVersion"], "targetSdkVersion": pk["targetSdkVersion"]},
+                "signer": {"sha256": [pk["signer"]]},
+                "usesPermission": [{"name": x[0]} for x in pk["uses-permission"]],
+                "nativecode": pk["nativecode"],
+            },
+        }
+    en = lambda v: {"en-US": v}
+    v2 = {
+        "repo": {
+            "name": en("FlowSafe"), "description": en(index["repo"]["description"]),
+            "icon": en(fref("icon.png")), "address": ADDRESS, "mirrors": [], "timestamp": now,
+        },
+        "packages": {PKG: {
+            "metadata": {
+                "added": now, "lastUpdated": now,
+                "name": en("FlowSafe"), "summary": en(summary), "description": en(desc),
+                "icon": en(fref(loc_rel + "/icon.png")),
+                "featureGraphic": en(fref(loc_rel + "/featureGraphic.png")),
+                "phoneScreenshots": en([fref(loc_rel + "/phoneScreenshots/" + n) for n in shot_names]),
+                "license": "Apache-2.0", "categories": ["Sports & Health", "Security"],
+                "webSite": "https://github.com/Dhyey-Patel28/flow_safe",
+                "sourceCode": "https://github.com/Dhyey-Patel28/flow_safe",
+                "issueTracker": "https://github.com/Dhyey-Patel28/flow_safe/issues",
+                "preferredSigner": hashlib.sha256(cert).hexdigest(),
+            },
+            "versions": versions,
+        }},
+    }
+    v2path = os.path.join(OUT, "index-v2.json")
+    with open(v2path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(v2, f, indent=2, ensure_ascii=False)
+    v2data = open(v2path, "rb").read()
+    entry = {
+        "timestamp": now, "version": 20002,
+        "index": {"name": "/index-v2.json", "sha256": hashlib.sha256(v2data).hexdigest(),
+                  "size": len(v2data), "numPackages": 1},
+        "diffs": {},
+    }
+    epath = os.path.join(OUT, "entry.json")
+    with open(epath, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(entry, f, indent=2)
+    ejar = os.path.join(OUT, "entry.jar")
+    if os.path.exists(ejar):
+        os.remove(ejar)
+    with zipfile.ZipFile(ejar, "w", zipfile.ZIP_DEFLATED) as z:
+        z.write(epath, "entry.json")
+    sh(["jarsigner", "-keystore", a.keystore, "-storepass:env", "FLOWSAFE_REPO_PASS",
+        "-digestalg", "SHA-256", "-sigalg", "SHA256withRSA", ejar, "repo"], env=env)
+
     fp = sh(["keytool", "-list", "-v", "-keystore", a.keystore, "-alias", "repo",
              "-storepass:env", "FLOWSAFE_REPO_PASS"], env=env)
     sha = re.search(r"SHA256:\s*([0-9A-F:]+)", fp).group(1).replace(":", "")
