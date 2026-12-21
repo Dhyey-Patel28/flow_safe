@@ -191,14 +191,14 @@ def main():
         }},
     }
     # GitHub Pages gzips .json even on HEAD replies, which breaks the F-Droid client,
-    # so the v2 index uses a neutral extension. entry.json names it explicitly.
-    v2path = os.path.join(OUT, "index-v2.bin")
+    # so the v2 index uses a non-compressed content type. entry.json names it explicitly.
+    v2path = os.path.join(OUT, "index-v2-data.jar")
     with open(v2path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(v2, f, indent=2, ensure_ascii=False)
     v2data = open(v2path, "rb").read()
     entry = {
         "timestamp": now, "version": 20002,
-        "index": {"name": "/index-v2.bin", "sha256": hashlib.sha256(v2data).hexdigest(),
+        "index": {"name": "/index-v2-data.jar", "sha256": hashlib.sha256(v2data).hexdigest(),
                   "size": len(v2data), "numPackages": 1},
         "diffs": {},
     }

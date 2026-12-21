@@ -1,9 +1,9 @@
 {
-  "timestamp": 1797864442575,
+  "timestamp": 1797864506171,
   "version": 20002,
   "index": {
-    "name": "/index-v2.bin",
-    "sha256": "d5d03b3c140ef254a6c0fa17625923688187b32ee4e5bdaa9454cf27f763055c",
+    "name": "/index-v2-data.jar",
+    "sha256": "94bb3b25be3d145547219c878bd816c9108a16ded6f3bbaf92070b9fadf3b350",
     "size": 7142,
     "numPackages": 1
   },
