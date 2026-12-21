@@ -46,10 +46,25 @@ will appear there.
 
 ## Status
 
-The repository files are checked (signed index, file hashes, icons and
-screenshots). It has not yet been tried with a real F-Droid client on a phone,
-so if adding it fails, please
+Tested with F-Droid 2.0.3 on an Android 16 emulator: the repository was added
+from the link, synced, listed FlowSafe with its icon, screenshots and
+description, downloaded the APK, and installed it as an update over the existing
+build (same signature). The app then opened normally. It has not yet been tried
+on a physical phone.
+
+What to expect when installing:
+
+- Android asks you to allow F-Droid to install apps. That is a normal one-time
+  step, and you can turn it off again afterward.
+- On phones with Google Play, Play Protect may offer to send the app to Google
+  for a scan because it has not seen a new app before. That is your choice; the
+  app itself never sends anything anywhere.
+
+If adding the repository fails, please
 [open an issue](https://github.com/Dhyey-Patel28/flow_safe/issues) and use the
 GitHub release in the meantime.
 
-Maintainers: the repository is built by `tool/repo/build_repo.py`.
+Maintainers: the repository is built by `tool/repo/build_repo.py`. It publishes
+both the old (v1) and current (v2) index. GitHub Pages compresses `.json` files in
+a way that breaks the F-Droid client, so the v2 index is stored as
+`index-v2-data.jar`.
