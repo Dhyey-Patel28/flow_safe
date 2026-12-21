@@ -60,4 +60,6 @@ release depends on the project being able to cover Apple's yearly fee.
 
 - **IzzyOnDroid:** not available. Its inclusion policy does not accept apps whose
   code was largely written with AI tools, and FlowSafe falls in that category.
+- **FlowSafe's own F-Droid repository:** add it to the F-Droid app for
+  automatic updates. See [fdroid-repo.md](fdroid-repo.md).
 - **F-Droid:** see [docs/fdroid.md](fdroid.md) for what is still open.

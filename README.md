@@ -40,7 +40,8 @@ about any health concern.
 
 Download the APK from the [latest release](https://github.com/Dhyey-Patel28/flow_safe/releases/latest)
 and open it, or follow the [install guide](docs/install.md). Updates can come
-through [Obtainium](https://github.com/ImranR98/Obtainium). iPhone: see
+through [Obtainium](https://github.com/ImranR98/Obtainium) or
+[FlowSafe's own F-Droid repository](docs/fdroid-repo.md). iPhone: see
 [docs/install.md](docs/install.md#iphone).
 
 ## Build and test

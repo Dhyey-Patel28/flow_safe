@@ -1,0 +1,144 @@
+{
+  "repo": {
+    "timestamp": 1797864042438,
+    "version": 21,
+    "maxage": 14,
+    "name": "FlowSafe",
+    "icon": "icon.png",
+    "address": "https://dhyey-patel28.github.io/flow_safe/fdroid/repo",
+    "description": "The FlowSafe app, published by its developer. Free, offline and open source.",
+    "mirrors": []
+  },
+  "requests": {
+    "install": [],
+    "uninstall": []
+  },
+  "apps": [
+    {
+      "packageName": "io.github.dhyeypatel28.flowsafe",
+      "name": "FlowSafe",
+      "summary": "A free, private period tracker that keeps everything on your phone.",
+      "description": "FlowSafe is a free period tracker that works entirely on your phone. There is no account to make, no ads, no analytics and no crash reporting, and the app does not ask for internet permission.\n\n- Log flow, pain, symptoms and notes in a few taps.\n- See honest estimates: a wide window, not a single confident date, and a note when estimates may be less reliable.\n- Your records are stored encrypted on your phone.\n- Save an encrypted backup (.flowsafe) with a password only you know, and restore it later.\n- Save a readable JSON or CSV file, or a short appointment summary, only when you choose to. Those files are not encrypted and are kept wherever you save them.\n- Optional 6-digit PIN lock, with an optional fingerprint or face shortcut.\n- Delete everything in one step.\n\nFlowSafe gives rough estimates from the dates you log. It is not medical advice and must not be used as contraception.",
+      "license": "Apache-2.0",
+      "categories": [
+        "Sports & Health",
+        "Security"
+      ],
+      "webSite": "https://github.com/Dhyey-Patel28/flow_safe",
+      "sourceCode": "https://github.com/Dhyey-Patel28/flow_safe",
+      "issueTracker": "https://github.com/Dhyey-Patel28/flow_safe/issues",
+      "added": 1797864042438,
+      "lastUpdated": 1797864042438,
+      "icon": "io.github.dhyeypatel28.flowsafe.2001.png",
+      "suggestedVersionName": "1.0.0",
+      "suggestedVersionCode": "2001",
+      "localized": {
+        "en-US": {
+          "name": "FlowSafe",
+          "summary": "A free, private period tracker that keeps everything on your phone.",
+          "description": "FlowSafe is a free period tracker that works entirely on your phone. There is no account to make, no ads, no analytics and no crash reporting, and the app does not ask for internet permission.\n\n- Log flow, pain, symptoms and notes in a few taps.\n- See honest estimates: a wide window, not a single confident date, and a note when estimates may be less reliable.\n- Your records are stored encrypted on your phone.\n- Save an encrypted backup (.flowsafe) with a password only you know, and restore it later.\n- Save a readable JSON or CSV file, or a short appointment summary, only when you choose to. Those files are not encrypted and are kept wherever you save them.\n- Optional 6-digit PIN lock, with an optional fingerprint or face shortcut.\n- Delete everything in one step.\n\nFlowSafe gives rough estimates from the dates you log. It is not medical advice and must not be used as contraception.",
+          "icon": "icon.png",
+          "featureGraphic": "featureGraphic.png",
+          "phoneScreenshots": [
+            "1.png",
+            "2.png",
+            "3.png",
+            "4.png",
+            "5.png",
+            "6.png"
+          ]
+        }
+      }
+    }
+  ],
+  "packages": {
+    "io.github.dhyeypatel28.flowsafe": [
+      {
+        "added": 1797864042438,
+        "apkName": "io.github.dhyeypatel28.flowsafe_2001.apk",
+        "hash": "b30520dc4b66f69ec7d363d9b79b46872f91e06f4a46b7071cb75dc3f42417e4",
+        "hashType": "sha256",
+        "minSdkVersion": 24,
+        "targetSdkVersion": 36,
+        "nativecode": [
+          "arm64-v8a"
+        ],
+        "packageName": "io.github.dhyeypatel28.flowsafe",
+        "sig": "1112214f8db0a0e91a8647d1a28316c0",
+        "signer": "8ddd5a4f94fc9493bcfea2df474f89b7bf7616f6f267dd97d9bceed5214936eb",
+        "size": 24189597,
+        "uses-permission": [
+          [
+            "android.permission.POST_NOTIFICATIONS",
+            null
+          ],
+          [
+            "android.permission.RECEIVE_BOOT_COMPLETED",
+            null
+          ],
+          [
+            "android.permission.USE_BIOMETRIC",
+            null
+          ],
+          [
+            "android.permission.USE_FINGERPRINT",
+            null
+          ],
+          [
+            "android.permission.VIBRATE",
+            null
+          ],
+          [
+            "io.github.dhyeypatel28.flowsafe.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+            null
+          ]
+        ],
+        "versionCode": 2001,
+        "versionName": "1.0.0"
+      },
+      {
+        "added": 1797864042438,
+        "apkName": "io.github.dhyeypatel28.flowsafe_1001.apk",
+        "hash": "606f96d7fd4fba3e43914cbec07030d210a3a8af0f732494a5e5ab0f2ac257a5",
+        "hashType": "sha256",
+        "minSdkVersion": 24,
+        "targetSdkVersion": 36,
+        "nativecode": [
+          "armeabi-v7a"
+        ],
+        "packageName": "io.github.dhyeypatel28.flowsafe",
+        "sig": "1112214f8db0a0e91a8647d1a28316c0",
+        "signer": "8ddd5a4f94fc9493bcfea2df474f89b7bf7616f6f267dd97d9bceed5214936eb",
+        "size": 21754609,
+        "uses-permission": [
+          [
+            "android.permission.POST_NOTIFICATIONS",
+            null
+          ],
+          [
+            "android.permission.RECEIVE_BOOT_COMPLETED",
+            null
+          ],
+          [
+            "android.permission.USE_BIOMETRIC",
+            null
+          ],
+          [
+            "android.permission.USE_FINGERPRINT",
+            null
+          ],
+          [
+            "android.permission.VIBRATE",
+            null
+          ],
+          [
+            "io.github.dhyeypatel28.flowsafe.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+            null
+          ]
+        ],
+        "versionCode": 1001,
+        "versionName": "1.0.0"
+      }
+    ]
+  }
+}
